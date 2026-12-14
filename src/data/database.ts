@@ -1467,7 +1467,131 @@ DROP DATABASE Shop;
 
 \`DELETE\` fires row triggers and checks each row; \`TRUNCATE\` deallocates pages and resets identity counters in many systems. \`DROP\` also removes indexes, constraints and privileges attached to the table.
 
-## 12. Exam traps
+## 12. Reading data with SELECT
+
+The SELECT statement returns a **result set** of rows. Its clauses are written in a fixed order, but the DBMS evaluates them in a different order.
+
+~~~sql
+SELECT   Name, Age
+FROM     employee
+WHERE    Age >= 32
+ORDER BY Age DESC;
+~~~
+
+| Clause | Purpose |
+|---|---|
+| **SELECT** | Which columns (or expressions) appear in the output |
+| **FROM** | Which table(s) supply the rows |
+| **WHERE** | Filters **individual rows** before grouping |
+| **GROUP BY** | Collects rows into groups that share a value |
+| **HAVING** | Filters **groups** after aggregation |
+| **ORDER BY** | Sorts the final result (ASC by default, DESC for descending) |
+
+**Logical evaluation order:** FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. This is why a column alias created in SELECT can be used in ORDER BY but not in WHERE in most systems.
+
+- **DISTINCT** removes duplicate rows from the result: \`SELECT DISTINCT city FROM employee;\`
+- **\*** returns every column; in an exam it is usually the wrong choice when only two columns are requested.
+- **IS NULL** is the only safe test for a missing value. \`Age = NULL\` is never true, because NULL means "unknown".
+- **BETWEEN a AND b** includes both ends.
+- **LIKE** matches text patterns: \`%\` = any sequence, \`_\` = one character.
+
+## 13. Changing data: INSERT, UPDATE, DELETE
+
+These three statements are DML; they change **rows**, not the schema.
+
+~~~sql
+INSERT INTO employee (ID, Name, Age)
+VALUES (1, 'Ahmed', 30),
+       (2, 'Ali', 32);
+
+UPDATE employee
+SET    Age = 50
+WHERE  ID = 1;
+
+DELETE FROM employee
+WHERE  Age < 20;
+~~~
+
+- **INSERT** without a column list must supply a value for **every** column, in table order.
+- **UPDATE ... SET ... WHERE ...** changes the named rows. **Without WHERE it changes every row** — the classic dangerous statement.
+- **DELETE ... WHERE ...** removes rows and keeps the table. **Without WHERE it removes every row.**
+- A \`COMMIT\` makes the changes permanent; a \`ROLLBACK\` undoes them if the transaction has not been committed.
+- \`INSERT\`, \`UPDATE\` and \`DELETE\` are **not** DDL; they do not create or drop tables.
+
+## 14. Aggregates, GROUP BY and HAVING
+
+An **aggregate function** collapses many rows into one value:
+
+| Function | Returns |
+|---|---|
+| **COUNT(*)** | Number of rows |
+| **COUNT(column)** | Number of **non-NULL** values in that column |
+| **SUM(column)** | Total of numeric values |
+| **AVG(column)** | Arithmetic mean (ignores NULLs) |
+| **MIN / MAX** | Smallest / largest value |
+
+~~~sql
+SELECT   city,
+         COUNT(*)      AS employees,
+         AVG(salary)   AS avg_salary
+FROM     employee
+GROUP BY city
+HAVING   COUNT(*) > 2;
+~~~
+
+- Every column in SELECT that is **not** inside an aggregate must appear in **GROUP BY**, otherwise the query is invalid in standard SQL.
+- **WHERE filters rows before grouping; HAVING filters groups after grouping.** \`HAVING\` is the only place where an aggregate condition belongs.
+- \`COUNT(*)\` counts all rows; \`COUNT(salary)\` skips rows where salary is NULL.
+- \`DISTINCT\` inside an aggregate removes duplicates before counting: \`COUNT(DISTINCT city)\`.
+
+## 15. Joining tables
+
+A join combines rows from two tables using a matching condition. Without a condition the result is a **Cartesian product** — every row of one table paired with every row of the other.
+
+~~~sql
+SELECT c.Name, o.OrderId, o.Total
+FROM   Customer c
+JOIN   Orders o ON c.CustId = o.CustId;
+~~~
+
+| Join | Returns |
+|---|---|
+| **INNER JOIN** | Only rows that match in **both** tables |
+| **LEFT JOIN** | All left rows, plus matches from the right (NULL when none) |
+| **RIGHT JOIN** | All right rows, plus matches from the left |
+| **FULL OUTER JOIN** | All rows from both sides, matched where possible |
+
+- Table **aliases** (\`Customer c\`) keep long queries readable and are required when the same table appears twice.
+- Qualify ambiguous columns: \`c.CustId\` is clear, bare \`CustId\` may be ambiguous.
+- The older implicit form \`FROM Customer, Orders WHERE Customer.CustId = Orders.CustId\` is an inner join written with a WHERE condition.
+- **JOIN ... ON** is preferred because the join condition stays separate from the row filters.
+
+Worked Car Sales queries:
+
+~~~sql
+-- 1. Models priced at least 50,000
+SELECT Model FROM CAR WHERE Price >= 50000;
+
+-- 2. Serial number and model of Toyota or Nissan cars
+SELECT Serial_No, Model FROM CAR
+WHERE Manufacturer IN ('TOYOTA', 'NISSAN');
+
+-- 3. Add an age column to salesperson
+ALTER TABLE SALESPERSON ADD Age INT;
+
+-- 4. Delete options priced above 200
+DELETE FROM OPTIONS WHERE Price > 200;
+
+-- 5. Customers who made shipped orders
+SELECT DISTINCT c.Name
+FROM Customer c
+JOIN Orders o   ON c.CustId = o.CustId
+JOIN Shipment s ON o.OrderId = s.OrderId;
+~~~
+
+## 16. Exam traps
+
+
 
 - **DDL is not DML.** \`CREATE\`, \`ALTER\`, \`DROP\`, \`TRUNCATE\` are DDL; \`SELECT\`, \`INSERT\`, \`UPDATE\`, \`DELETE\` are DML.
 - **PRIMARY KEY = UNIQUE + NOT NULL**, but \`UNIQUE\` alone allows nulls.
@@ -1477,6 +1601,13 @@ DROP DATABASE Shop;
 - **\`DROP\` removes the structure; \`DELETE\` does not.**
 - A \`CHECK\` constraint cannot enforce a rule that needs another row (use a trigger or a foreign key).
 - \`DEFAULT\` does not replace an explicit \`NULL\`.
+- **\`ORDER BY\` defaults to ASC**; DESC must be written explicitly.
+- **WHERE filters rows; HAVING filters groups.** An aggregate condition in WHERE is an error.
+- **\`COUNT(*)\` counts rows; \`COUNT(column)\` ignores NULLs.**
+- **UPDATE or DELETE without WHERE affects every row.**
+- A **JOIN without ON** produces a Cartesian product.
+- \`= NULL\` is never true; use **IS NULL**.
+- **DISTINCT applies to the whole SELECT list**, not to one column.
 
 ## Exam focus
 
@@ -1739,6 +1870,76 @@ DROP DATABASE Shop;
           explanation: 'False. A primary key implies NOT NULL, so it cannot contain nulls.',
           difficulty: 'easy',
           source: 'Lecture 5',
+        },
+        {
+          id: 'db-c4-q23',
+          type: 'mcq',
+          prompt: 'By default, ORDER BY sorts the result in:',
+          options: ['Descending order', 'Ascending order', 'Random order', 'Insertion order'],
+          answer: 1,
+          explanation: 'ASC is the default; DESC must be written explicitly to reverse the order.',
+          difficulty: 'easy',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q24',
+          type: 'mcq',
+          prompt: 'Which clause filters groups after aggregation?',
+          options: ['WHERE', 'HAVING', 'ORDER BY', 'DISTINCT'],
+          answer: 1,
+          explanation: 'WHERE filters individual rows before grouping; HAVING filters the groups produced by GROUP BY.',
+          difficulty: 'medium',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q25',
+          type: 'mcq',
+          prompt: 'COUNT(*) differs from COUNT(column) because COUNT(column):',
+          options: ['counts only distinct values', 'ignores NULL values in that column', 'counts rows twice', 'cannot be used with GROUP BY'],
+          answer: 1,
+          explanation: 'COUNT(*) counts every row, while COUNT(column) counts only rows where the column is not NULL.',
+          difficulty: 'medium',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q26',
+          type: 'mcq',
+          prompt: 'An INNER JOIN returns:',
+          options: ['all rows from both tables', 'only rows that match in both tables', 'only unmatched rows', 'the Cartesian product always'],
+          answer: 1,
+          explanation: 'INNER JOIN keeps only the pairs that satisfy the join condition; unmatched rows are dropped.',
+          difficulty: 'easy',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q27',
+          type: 'mcq',
+          prompt: 'What does UPDATE employee SET Age = 50; do without a WHERE clause?',
+          options: ['updates no rows', 'updates the first row only', 'updates every row in the table', 'deletes the table'],
+          answer: 2,
+          explanation: 'Without WHERE, the SET clause applies to all rows; this is a common and dangerous exam trap.',
+          difficulty: 'easy',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q28',
+          type: 'mcq',
+          prompt: 'SELECT DISTINCT city FROM employee; returns:',
+          options: ['every city value including duplicates', 'one row per unique city value', 'only NULL cities', 'the number of cities'],
+          answer: 1,
+          explanation: 'DISTINCT removes duplicate rows from the result, leaving one row for each different city.',
+          difficulty: 'easy',
+          source: 'Lecture 7',
+        },
+        {
+          id: 'db-c4-q29',
+          type: 'tf',
+          prompt: 'The condition Age = NULL is the correct way to find rows where Age is missing.',
+          options: ['True', 'False'],
+          answer: 1,
+          explanation: 'NULL means unknown, so any comparison with = NULL is unknown and returns no rows. Use IS NULL instead.',
+          difficulty: 'medium',
+          source: 'Lecture 7',
         },
       ],
       flashcards: [

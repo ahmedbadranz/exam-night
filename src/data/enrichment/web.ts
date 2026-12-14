@@ -1464,7 +1464,89 @@ JavaScript **single-threaded** في المتصفح: **call stack** واحد بي
 - \`res.json()\` كمان async وبترجع promise.
 - دوال \`async\` دايمًا بترجع promise؛ والأخطاء تبقى promises مرفوضة إلا لو اتلقطت.
 
-## 16. فخاخ الامتحان
+## 16. الكائنات والـ this
+
+الـ **object** هو مجموعة غير مرتبة من **key-value pairs**. كل زوج اسمه **property**؛ والمفتاح string (العلامات مش مطلوبة إلا لو مش identifier صحيح)، والقيمة ممكن تكون أي نوع، حتى function.
+
+    let person = { firstName: 'John', lastName: 'Doe', age: 25 };
+
+    let address = { 'building no': 3960, street: 'North 1st street' };
+
+الوصول للـ property بطريقتين:
+
+- **Dot notation** — \`person.firstName\`
+- **Bracket notation** — \`person['firstName']\`
+
+الـ bracket notation **مطلوبة** لما المفتاح فيه مسافة (\`person['building no']\`) أو لما المفتاح متخزن في متغير (\`person[key]\`).
+
+    person.age = 26;          // modify
+    person.city = 'Cairo';    // add
+    delete person.age;        // remove
+    console.log(person.age);  // undefined
+
+الـ **method** هي property قيمتها function. وجوه الـ method، الـ **\`this\`** بتشير للكائن اللي الـ method اتنادت عليه.
+
+    const person = {
+      firstName: 'John',
+      lastName: 'Doe',
+      fullName: function () {
+        return this.firstName + ' ' + this.lastName;
+      },
+    };
+
+    person.fullName();   // "John Doe"  — بينادي الـ method
+    person.fullName;     // تعريف الدالة، مش الناتج
+
+الـ \`this\` بتتحدد حسب **طريقة النداء**، مش مكان التعريف: في object method بتشير للكائن؛ ولو ناديت الدالة لوحدها بتشير للـ global object (أو \`undefined\` في strict mode)؛ وفي event handler بتشير للعنصر اللي استقبل الحدث. و\`call\` و\`apply\` و\`bind\` بيحددوا \`this\` صريح.
+
+## 17. الـ Arrays وطرقها
+
+الـ **array** في JavaScript قائمة مرتبة من القيم. هي **zero-indexed**، وتقدر تشيل **أنواع مختلطة**، وبتكبر وتصغر ديناميكيًا — مفيش حجم ثابت.
+
+    let colors = ['red', 'green', 'blue'];
+    let empty = [];
+    let nums = new Array(1, 2, 3);
+
+    colors[0];        // 'red'
+    colors[2] = 'K2'; // تغيير عنصر
+    colors.length;    // 3
+
+**\`Array(3)\` مش \`[3]\`.** الـ \`new Array(3)\` بتعمل array طولها 3 بتلات خانات فاضية؛ أما \`[3]\` فبتعمل array فيها عنصر واحد قيمته 3.
+
+| الطريقة | تأثيرها | بترجّع إيه |
+|---|---|---|
+| **push(x)** | بتضيف x في **الآخر** | **الطول الجديد** |
+| **unshift(x)** | بتضيف x في **الأول** | **الطول الجديد** |
+| **pop()** | بتشيل **آخر** عنصر | **العنصر اللي اتشال** |
+| **shift()** | بتشيل **أول** عنصر | **العنصر اللي اتشال** |
+| **indexOf(x)** | بتلاقي أول موضع لـ x | الـ index، أو **−1** لو مش موجود |
+
+    let seas = ['Black', 'Red'];
+    seas.push('Baltic');     // length 3
+    seas.unshift('North');   // length 4
+    seas.pop();              // 'Baltic'
+    seas.shift();            // 'North'
+    seas.indexOf('Red');     // 1
+
+## 18. الـ typeof وفحص الأنواع
+
+الـ \`typeof\` بترجّع **string** بيوصف نوع القيمة:
+
+| التعبير | الناتج |
+|---|---|
+| \`typeof "John"\` | \`"string"\` |
+| \`typeof 3.14\` | \`"number"\` |
+| \`typeof true\` | \`"boolean"\` |
+| \`typeof undefined\` | \`"undefined"\` |
+| \`typeof function () {}\` | \`"function"\` |
+| \`typeof null\` | \`"object"\` (bug تاريخي) |
+| \`typeof [1, 2]\` | \`"object"\` |
+
+بما إن الـ arrays والـ null الاتنين بيرجّعوا \`"object"\`، استخدم **\`Array.isArray(x)\`** للـ arrays و**\`x === null\`** للـ null. والـ \`instanceof\` بتفحص هل الكائن اتعمل من constructor معين: \`[] instanceof Array\` صحيحة.
+
+## 19. فخاخ الامتحان
+
+
 
 - **\`==\` بتحوّل الأنواع؛ و\`===\` بتقارن القيمة والنوع.** \`"5" == 5\` صحيح؛ \`"5" === 5\` غلط.
 - \`typeof null\` بترجع \`"object"\` — bug تاريخي، مش كائن حقيقي.
@@ -1478,6 +1560,13 @@ JavaScript **single-threaded** في المتصفح: **call stack** واحد بي
 - **\`fetch\` بتنجح حتى على 404/500**؛ افحص \`res.ok\`.
 - **التحقق من جهة العميل مش أمان**؛ السيرفر لازم يتحقق تاني.
 - JavaScript في المتصفح **single-threaded**؛ والـ async مش معناها توازي.
+- **Dot notation محتاجة identifier صحيح**؛ والمفاتيح اللي فيها مسافات محتاجة brackets.
+- الوصول لـ property **محذوفة** بيرجّع \`undefined\`؛ والـ \`delete\` بتشيل الـ property مش الكائن كله.
+- **\`this\` بتتحدد حسب مكان النداء**، مش مكان كتابة الدالة.
+- **\`Array(3)\` طولها 3 بخانات فاضية؛ و\`[3]\` فيها عنصر واحد.**
+- **\`push\`/\`unshift\` بترجّع الطول الجديد؛ و\`pop\`/\`shift\` بترجّع العنصر اللي اتشال.**
+- **\`typeof null\` بترجّع \`"object"\`** و\`typeof []\` بترجّع \`"object"\` — استخدم \`Array.isArray\`.
+- نداء method **من غير أقواس** بيرجّع الدالة نفسها، مش ناتجها.
 `,
     examples: [
       {
@@ -1603,6 +1692,391 @@ form.addEventListener("submit", (event) => {
 });`,
         solution: `\`preventDefault()\` stops the browser from sending the form immediately, so JavaScript can validate first. The check \`includes("@")\` is a simple client-side test; a real app must **also** validate on the server, because client-side checks can be bypassed. \`form.reset()\` clears the inputs after success.`,
         solutionAr: `\`preventDefault()\` بتمنع المتصفح من إرسال الفورم فورًا، عشان JavaScript تتحقق الأول. الفحص \`includes("@")\` اختبار client-side بسيط؛ لكن أي تطبيق حقيقي لازم **كمان** يتحقق على السيرفر، لأن فحوصات الـ client ممكن تتخطى. \`form.reset()\` بتفضي الحقول بعد النجاح.`,
+      },
+      {
+        title: 'Objects, methods and array operations',
+        kind: 'code',
+        language: 'js',
+        caption: 'Trace property access, this, and the return values of array methods.',
+        captionAr: 'تتبع الوصول للخصائص وthis وقيم الإرجاع لطرق المصفوفات.',
+        code: `const person = {
+  firstName: "Mona",
+  lastName: "Ali",
+  "building no": 12,
+  fullName: function () {
+    return this.firstName + " " + this.lastName;
+  },
+};
+
+console.log(person.fullName());        // "Mona Ali"
+console.log(person["building no"]);    // 12
+console.log(person.age);               // undefined
+
+person.age = 20;
+delete person.age;
+console.log(person.age);               // undefined
+
+const seas = ["Black", "Red"];
+console.log(seas.push("Baltic"));      // 3  (new length)
+console.log(seas.unshift("North"));    // 4  (new length)
+console.log(seas.pop());               // "Baltic" (removed)
+console.log(seas.shift());             // "North"  (removed)
+console.log(seas.indexOf("Red"));      // 1
+console.log(seas.indexOf("Caspian"));  // -1`,
+        solution: `1. **fullName()** is called as a method of person, so this is person and the result is "Mona Ali".
+2. **Bracket notation** is required for the key "building no" because it contains a space.
+3. Reading a property that was never added, or was deleted, returns **undefined** — not null and not an error.
+4. **push** and **unshift** return the new **length** (3, then 4).
+5. **pop** and **shift** return the **removed element**, which is why the logged values are "Baltic" and "North".
+6. **indexOf** returns the zero-based index, or **−1** when the value is absent.
+7. The array is left holding only "Red" after the four add/remove operations.`,
+        solutionAr: `1. **fullName()** اتنادت كـ method على person، فـ this هي person والناتج "Mona Ali".
+2. **Bracket notation** مطلوبة للمفتاح "building no" لأنه فيه مسافة.
+3. قراءة property مش موجودة أصلًا أو اتحذفت بترجّع **undefined** — مش null ومش error.
+4. **push** و**unshift** بترجّع **الطول الجديد** (3 ثم 4).
+5. **pop** و**shift** بترجّع **العنصر اللي اتشال**، وعشان كده القيم المطبوعة "Baltic" و"North".
+6. **indexOf** بترجّع الـ index من الصفر، أو **−1** لو القيمة مش موجودة.
+7. الـ array بتفضل فيها "Red" بس بعد عمليات الإضافة والحذف الأربعة.`,
+      },
+    ],
+  },
+  'web/c5': {
+    summaryAr: `
+# PHP والبرمجة من جهة السيرفر
+
+## 1. إيه هي PHP
+
+**PHP** اختصار **PHP: Hypertext Preprocessor** (والاسم الأصلي *Personal Home Page*). وهي **لغة scripting بتشتغل على السيرفر** وبتُستخدم لبناء صفحات وتطبيقات ويب ديناميكية.
+
+- كود PHP بيتكتب **جوه HTML**.
+- بيتنفّذ **على السيرفر**، والناتج (عادة HTML) بيتبعت للمتصفح.
+- استخداماتها الشائعة: **معالجة النماذج**، **التعامل مع قواعد البيانات** (MySQL)، **إدارة الجلسات**، **رفع الملفات**، و**بناء الـ APIs**.
+
+المتصفح عمره ما بيستقبل كود PHP. بيستقبل بس **الناتج** اللي الـ PHP interpreter عمله.
+
+## 2. إزاي صفحة PHP بتتقدّم
+
+لما المستخدم يطلب صفحة زي index.php:
+
+1. المتصفح بيبعت **HTTP request** للسيرفر.
+2. السيرفر بيشوف امتداد **.php** وبيبعت الملف للـ **PHP interpreter**.
+3. PHP بتنفّذ السكريبت، واللي ممكن يقرأ من database أو file أو session.
+4. الـ interpreter بينتج **output** (غالبًا HTML، وأحيانًا JSON).
+5. السيرفر بيرجّع الناتج ده كـ HTTP response.
+6. المتصفح بيرسم HTML وCSS وJavaScript اللي استقبلها.
+
+| العميل (المتصفح) | السيرفر (web server + PHP) |
+|---|---|
+| بيبعت الـ HTTP request | بيستقبل الطلب |
+| بيستقبل HTML وCSS وJavaScript | بينفّذ PHP ويولّد الناتج |
+| **مش قادر يشوف كود PHP** | عنده وصول كامل للسكريبتات والملفات وقاعدة البيانات |
+
+وده الفرق الجوهري: **كود جهة العميل بيتنزّل وبيبقى ظاهر؛ وكود جهة السيرفر بيفضل على السيرفر.**
+
+## 3. PHP مقابل JavaScript في المتصفح
+
+| PHP (جهة السيرفر) | JavaScript (جهة العميل) |
+|---|---|
+| بتشتغل على **web server** | بتشتغل في **المتصفح** |
+| الكود **مخفي** عن المستخدم | الكود **ظاهر** في أدوات المطوّر |
+| تقدر توصل لقواعد البيانات والملفات والجلسات | مش بتقدر توصل لملفات السيرفر أو قاعدة البيانات مباشرة |
+| بتولّد الصفحة قبل ما تتبعت | بتعدّل الصفحة بعد ما تتحمّل |
+| بتتعامل مع تسجيل الدخول والرفع والتخزين | بتتعامل مع النقرات والتحقق والحركة |
+
+والاتنين بيشتغلوا مع بعض: JavaScript بتدّي رد فعل فوري في المتصفح، وPHP بتعمل الشغل الموثوق على السيرفر.
+
+## 4. أساسيات الصيغة (Syntax)
+
+كود PHP بيفضل بين tag فتح وtag قفل، وكل statement بتنتهي بـ **semicolon**.
+
+    <?php
+    echo "Hello", " ", "World", "!";
+    ?>
+
+- **المتغيرات** بتبدأ بعلامة دولار: $name و$age و$conn. وهي **case-sensitive**.
+- **echo** بتطبع output؛ وممكن تاخد كذا argument مفصولة بفاصلة.
+- **النصوص** ممكن تكون بـ single quotes (حرفية) أو double quotes (المتغيرات بتتحوّل لقيمها).
+- **تجميع النصوص (concatenation)** بيستخدم **النقطة (dot)**، مش +:
+
+    <?php
+    $firstName = "John";
+    $lastName  = "Doe";
+    $fullName  = $firstName . " " . $lastName;
+    echo $fullName;   // John Doe
+    ?>
+
+- **التعليقات:** // لسطر واحد، و# لسطر واحد، و/* */ لبلوك.
+- **الـ Arrays** عبارة عن ordered maps: الـ indexed arrays بتستخدم أرقام، والـ associative arrays بتستخدم مفاتيح نصية. والـ superglobals اللي جاية هي associative arrays.
+
+## 5. النماذج والـ superglobals
+
+الفورم بيبعت حقوله لسكريبت PHP. والـ method بتحدد فين البيانات بتمشي.
+
+| GET | POST |
+|---|---|
+| البيانات بتتضاف على **الـ URL** | البيانات بتمشي في **جسم الطلب (request body)** |
+| ظاهرة في شريط العنوان وفي الـ history | مش بتظهر في الـ URL |
+| الطول محدود | مناسبة للبيانات الكبيرة وللرفع |
+| مناسبة للبحث والفلاتر | مطلوبة لكلمات المرور وللتغييرات |
+
+PHP بتعرّض بيانات الطلب من خلال **superglobals**:
+
+| الـ Superglobal | بتحتوي على |
+|---|---|
+| **$_GET** | القيم المبعوتة بـ GET |
+| **$_POST** | القيم المبعوتة بـ POST |
+| **$_REQUEST** | قيم GET وPOST والـ cookies مجمّعة (تجنبها في الكود الحسّاس) |
+| **$_FILES** | معلومات الملفات المرفوعة |
+| **$_SESSION** | بيانات متخزنة لمستخدم واحد عبر الطلبات |
+| **$_SERVER** | معلومات السيرفر والطلب |
+
+دوال مساعدة في التحقق:
+
+- **isset($x)** — صحيحة لما المتغير موجود ومش null.
+- **empty($x)** — صحيحة لـ "" و"0" و0 وnull والمتغير غير المعرّف.
+- **trim($x)** — بتشيل المسافات من الأطراف.
+- **filter_var($x, FILTER_VALIDATE_EMAIL)** — بتتحقق من صحة الإيميل.
+- **preg_match($pattern, $x)** — بتطابق regular expression.
+- **htmlspecialchars($x)** — بتهرّب الناتج عشان ميقدرش يحقن HTML.
+
+    <?php
+    if ($_SERVER["REQUEST_METHOD"] === "POST") {
+      $name = trim($_POST["name"] ?? "");
+      if (empty($name)) {
+        echo "Name is required";
+      } else {
+        echo "Hello " . htmlspecialchars($name);
+      }
+    }
+    ?>
+
+**التحقق في المتصفح راحة للمستخدم؛ والتحقق على السيرفر هو حدّ الأمان.** أي حد يقدر يعطّل JavaScript أو يبعت طلب بـ curl، فلازم PHP تتحقق من كل حقل تاني.
+
+## 6. الاتصال بـ MySQL
+
+PHP بتتكلم مع MySQL من خلال امتداد **MySQLi** (أو PDO). التسلسل الأساسي: اتصل، افحص الاتصال، نفّذ استعلام، واقفل.
+
+    <?php
+    $servername = "localhost";
+    $username   = "root";
+    $password   = "";
+    $dbname     = "shop";
+
+    $conn = mysqli_connect($servername, $username, $password, $dbname);
+
+    if (!$conn) {
+      die("Connection failed: " . mysqli_connect_error());
+    }
+
+    echo "Connected successfully";
+    ?>
+
+- **localhost** معناها إن قاعدة البيانات على نفس الجهاز.
+- **mysqli_connect** بترجّع connection object، أو false لو فشلت.
+- **if (!$conn)** معناها "لو الاتصال مش صالح".
+- **mysqli_connect_error()** بترجّع سبب الفشل.
+- **die()** بتطبع الرسالة وتوقف السكريبت.
+
+تنفيذ استعلام بأمان:
+
+    <?php
+    $stmt = $conn->prepare("INSERT INTO student (name, age) VALUES (?, ?)");
+    $stmt->bind_param("si", $name, $age);
+    $stmt->execute();
+    $stmt->close();
+    $conn->close();
+    ?>
+
+الـ **prepared statement** بتبعت هيكل الـ SQL والبيانات منفصلين، فمدخلات المستخدم مش بتقدر تغيّر الاستعلام. أما تركيب النص زي "SELECT * FROM users WHERE name = '" . $name . "'" فهو باب مفتوح لـ **SQL injection**.
+
+## 7. include وrequire
+
+الاتنين بينسخوا محتوى ملف تاني جوه السكريبت الحالي. وبيستخدموا للـ header والـ footer المشتركين ولإعدادات الاتصال بقاعدة البيانات.
+
+| الـ Statement | السلوك عند الفشل |
+|---|---|
+| **include** | بتطلع warning وتكمل |
+| **require** | بتطلع fatal error وتوقف السكريبت |
+| **include_once / require_once** | بتحمّل الملف مرة واحدة بس |
+
+استخدم **require** للكود اللي الصفحة مش هتشتغل من غيره (الإعدادات، الاتصال بقاعدة البيانات). ومتبنيش مسار include من مدخلات المستخدم، لأن المهاجم ممكن يحمّل ملف مش مقصود.
+
+## 8. رفع الملفات
+
+فورم الرفع محتاج تلات حاجات: **method="post"**، و**enctype="multipart/form-data"**، وinput من نوع **type="file"**.
+
+    <form action="upload.php" method="post" enctype="multipart/form-data">
+      <input type="file" name="file">
+      <button type="submit">Upload</button>
+    </form>
+
+PHP بتخزّن الملف في مكان مؤقت وتوصفه في **$_FILES**:
+
+| المفتاح | المعنى |
+|---|---|
+| **name** | اسم الملف الأصلي اللي المستخدم بعته |
+| **tmp_name** | المسار المؤقت على السيرفر |
+| **size** | الحجم بالبايت |
+| **type** | نوع MIME اللي العميل بيقوله (مش موثوق) |
+| **error** | كود الخطأ؛ و0 معناها نجاح |
+
+    <?php
+    $tmp  = $_FILES["file"]["tmp_name"];
+    $name = basename($_FILES["file"]["name"]);
+    $dest = "uploads/" . $name;
+
+    if (move_uploaded_file($tmp, $dest)) {
+      echo "Uploaded";
+    } else {
+      echo "Upload failed";
+    }
+    ?>
+
+قواعد بيحبها الامتحان:
+
+- استخدم **move_uploaded_file**، مش rename أو copy.
+- تحقق من **الحجم** و**الامتداد** ونوع الملف الحقيقي على السيرفر.
+- ولّد اسم عشوائي؛ وعمرك ما تثق في الاسم الأصلي.
+- خزّن الملفات **بره web root** أو امنع تنفيذ السكريبتات في مجلد الرفع.
+- حقل **type** جاي من العميل وممكن يتزوّر.
+
+## 9. الجلسات (Sessions) والكوكيز
+
+HTTP **stateless**، فلازم PHP تلاقي طريقة تعرف بيها نفس المستخدم عبر الطلبات.
+
+- **الكوكيز** قيم صغيرة بتتخزن في المتصفح وبتتبعت مع كل طلب. المستخدم يقدر يقراها ويعدّلها، فمتحطش فيها أسرار.
+- **الجلسات** بتخزّن البيانات على **السيرفر**؛ والمتصفح بيحمل بس كوكي فيها session id.
+- نادي **session_start()** قبل ما تقرا أو تكتب في **$_SESSION**.
+- تسجيل الخروج المفروض يفضّي بيانات الجلسة ويدمّرها (**session_destroy()**).
+
+## 10. أساسيات الأمان
+
+| الخطر | الدفاع |
+|---|---|
+| **SQL injection** | Prepared statements مع parameters مربوطة |
+| **Cross-site scripting (XSS)** | هرّب الناتج بـ htmlspecialchars |
+| **رفع ملف غير آمن** | تحقق من النوع والحجم، عشوائي الاسم، خزّن بره web root |
+| **سرقة كلمات المرور** | هش بـ password_hash وتحقق بـ password_verify |
+| **اختطاف الجلسة** | HTTPS، كوكيز آمنة، وجدّد session id عند تسجيل الدخول |
+| **تسريب المعلومات** | متعرضش الأخطاء الخام في الإنتاج |
+
+**عمرك ما تثق في أي حاجة جاية من المتصفح:** حقول الفورم والـ URLs والكوكيز والـ headers والملفات المرفوعة كلها تحت سيطرة المهاجم.
+
+## 11. فخاخ الامتحان
+
+- **PHP على جهة السيرفر**؛ وكودها عمره ما بيتبعت للمتصفح.
+- **النقطة بتجمع النصوص في PHP**، مش +. وفي JavaScript النقطة معناها الوصول لـ property.
+- **= إسناد، == مقارنة قيم، === مقارنة قيم وأنواع.**
+- **$_POST للـ POST و$_GET للـ GET.** وبيانات GET ظاهرة في الـ URL.
+- **include بتحذّر؛ require بتوقف السكريبت.**
+- **move_uploaded_file** هي الدالة الصح للرفع؛ وrename مش آمنة للغرض ده.
+- **رفع الملف محتاج enctype="multipart/form-data"**؛ من غيرها الملف عمره ما بيوصل.
+- **Prepared statements** هي الدفاع القياسي ضد SQL injection.
+- **isset بترجع false للـ null؛ وempty بترجع true لـ "" و"0" و0 وnull.**
+- **session_start() لازم تشتغل قبل استخدام $_SESSION.**
+- **التحقق في المتصفح مش أمان**؛ لازم تتحقق تاني في PHP.
+- **htmlspecialchars للناتج**، مش لبناء SQL.
+`,
+    examples: [
+      {
+        title: 'Form handling with validation',
+        kind: 'code',
+        language: 'php',
+        caption: 'Validate a POST field and escape it before printing.',
+        captionAr: 'تحقق من حقل POST وهرّبه قبل الطباعة.',
+        code: `<?php
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $name  = trim($_POST["name"] ?? "");
+  $email = trim($_POST["email"] ?? "");
+
+  if ($name === "" || $email === "") {
+    echo "All fields are required.";
+  } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo "Invalid email address.";
+  } else {
+    echo "Hello " . htmlspecialchars($name);
+    echo " — we will contact you at " . htmlspecialchars($email);
+  }
+}
+?>
+
+<form method="post" action="contact.php">
+  <input type="text" name="name">
+  <input type="email" name="email">
+  <button type="submit">Send</button>
+</form>`,
+        solution: `1. The form uses method="post", so the fields arrive in the $_POST superglobal, not in the URL.
+2. The first check confirms the request is really a POST; without it, a direct visit would read empty fields.
+3. trim() removes accidental spaces, and ?? "" supplies an empty string when the key is missing, avoiding an undefined-index warning.
+4. The empty check rejects missing values on the server, even if the browser skipped validation.
+5. filter_var(..., FILTER_VALIDATE_EMAIL) validates the format server-side; client-side validation is only a convenience.
+6. htmlspecialchars() escapes the output, so input such as a script tag is printed as text and cannot run.
+7. Processing stops at the first failure, because each branch prints a message and the successful branch is an else.`,
+        solutionAr: `1. الفورم بتستخدم method="post"، فالحقول بتوصل في $_POST مش في الـ URL.
+2. أول فحص بيتأكد إن الطلب POST فعلًا؛ ومن غيره أي زيارة مباشرة هتقرا حقول فاضية.
+3. trim() بتشيل المسافات الزيادة، و?? "" بتدّي نص فاضي لو المفتاح مش موجود، فبتمنع تحذير undefined index.
+4. فحص الفراغ بيرفض القيم الناقصة على السيرفر، حتى لو المتصفح تخطى التحقق.
+5. filter_var(..., FILTER_VALIDATE_EMAIL) بتتحقق من الصيغة على السيرفر؛ والتحقق في المتصفح راحة بس.
+6. htmlspecialchars() بتهرّب الناتج، فأي input زي script tag بيتطبع كنص وعمره ما بيتنفّذ.
+7. المعالجة بتقف عند أول فشل، لأن كل فرع بيطبع رسالة والنجاح في else.`,
+      },
+      {
+        title: 'Secure file upload and database insert',
+        kind: 'code',
+        language: 'php',
+        caption: 'Check the upload, move it safely, then store the name with a prepared statement.',
+        captionAr: 'افحص الرفع، انقله بأمان، ثم خزّن الاسم بـ prepared statement.',
+        code: `<?php
+$conn = mysqli_connect("localhost", "root", "", "shop");
+
+if (!$conn) {
+  die("Connection failed: " . mysqli_connect_error());
+}
+
+$tmp  = $_FILES["file"]["tmp_name"];
+$size = $_FILES["file"]["size"];
+$ext  = strtolower(pathinfo($_FILES["file"]["name"], PATHINFO_EXTENSION));
+
+if ($_FILES["file"]["error"] !== 0) {
+  die("Upload error.");
+}
+if ($size > 2 * 1024 * 1024) {
+  die("File too large.");
+}
+if (!in_array($ext, ["jpg", "png", "pdf"])) {
+  die("File type not allowed.");
+}
+
+$newName = bin2hex(random_bytes(8)) . "." . $ext;
+$dest    = __DIR__ . "/uploads/" . $newName;
+
+if (!move_uploaded_file($tmp, $dest)) {
+  die("Could not save the file.");
+}
+
+$stmt = $conn->prepare("INSERT INTO files (name, size) VALUES (?, ?)");
+$stmt->bind_param("si", $newName, $size);
+$stmt->execute();
+$stmt->close();
+$conn->close();
+
+echo "Uploaded as " . htmlspecialchars($newName);`,
+        solution: `1. **Connect first and fail loudly.** if (!$conn) catches a failed connection before any work is done.
+2. **error !== 0** rejects an upload that failed on the server side; error 0 means success.
+3. **The size limit** is checked on the server, so it cannot be bypassed by editing the HTML.
+4. **The extension is lowercased and whitelisted**, which blocks files such as shell.php. A real system should also verify the MIME type.
+5. **The name is replaced** by 16 random hex characters, so the attacker cannot control the path or overwrite another file.
+6. **move_uploaded_file** is the correct function; it also checks that the source really is an uploaded file.
+7. **A prepared statement** binds the values, so a name containing quotes cannot break or change the SQL.
+8. **Output is escaped** with htmlspecialchars before it reaches the page.`,
+        solutionAr: `1. **اتصل الأول وافشل بصوت عالي.** if (!$conn) بتمسك فشل الاتصال قبل أي شغل.
+2. **error !== 0** بترفض الرفع اللي فشل على السيرفر؛ وerror = 0 معناها نجاح.
+3. **حد الحجم** بيتفحص على السيرفر، فمينفعش يتخطى بتعديل HTML.
+4. **الامتداد بيتحول lowercase ويتفحص ضد whitelist**، فبيمنع ملفات زي shell.php. والنظام الحقيقي المفروض يتحقق من نوع MIME كمان.
+5. **الاسم بيتبدّل** بـ 16 حرف hex عشوائي، فالمهاجم مش قادر يتحكم في المسار أو يكتب فوق ملف تاني.
+6. **move_uploaded_file** هي الدالة الصح؛ وبتتأكد كمان إن المصدر ملف مرفوع فعلًا.
+7. **Prepared statement** بيربط القيم، فاسم فيه علامات تنصيص مش هيقدر يكسر أو يغيّر الـ SQL.
+8. **الناتج مهرّب** بـ htmlspecialchars قبل ما يوصل للصفحة.`,
       },
     ],
   },

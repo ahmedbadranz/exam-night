@@ -1264,6 +1264,129 @@ sum_loop:
 - \`23 ÷ 5\`: الـ quotient **4** في \`AL\`، والـ remainder **3** في \`AH\`.
 - الـ loop بتتنفذ 5 مرات، بتجمع 1+2+3+4+5 = **15** في \`AX\`. \`LOOP\` بتنقص \`CX\` الأول، وبعدين تقفز طول ما \`CX ≠ 0\`.`,
       },
+      {
+        title: 'Tracing CMP and the flags',
+        kind: 'code',
+        language: 'asm',
+        caption: 'Predict CF, ZF and OF for each compare and subtraction.',
+        captionAr: 'توقع CF وZF وOF لكل مقارنة وطرح.',
+        code: `MOV AX, 2500H
+MOV BX, 1400H
+CMP AX, BX      ; case 1
+
+MOV AX, 1400H
+MOV BX, 2500H
+CMP AX, BX      ; case 2
+
+MOV AX, 2500H
+MOV BX, 2500H
+CMP AX, BX      ; case 3
+
+SUB AX, AX      ; case 4
+
+MOV DX, 0000H
+XOR DX, DX      ; case 5`,
+        solution: `CMP performs dest − source and sets the flags **without storing the result**. For unsigned numbers the comparison table is:
+
+| Relation | CF | ZF |
+|---|---|---|
+| dest > source | 0 | 0 |
+| dest = source | 0 | 1 |
+| dest < source | 1 | 0 |
+
+1. **2500H vs 1400H** → dest is larger: CF = 0, ZF = 0, OF = 0. \`JA\` would jump, \`JB\` would not.
+2. **1400H vs 2500H** → dest is smaller, so a borrow is needed: CF = 1, ZF = 0, OF = 0. \`JB\` jumps.
+3. **2500H vs 2500H** → equal: the subtraction gives 0, so CF = 0 and ZF = 1. \`JE\` jumps.
+4. **SUB AX, AX** → AX = 0000H, so ZF = 1 and CF = 0. Any value minus itself is zero.
+5. **XOR DX, DX** → DX = 0000H, ZF = 1, CF = 0. XOR of a value with itself clears every bit.
+
+Remember that \`CMP\` is just \`SUB\` without the write-back: the operands are unchanged, but the flags describe the subtraction.`,
+        solutionAr: `الـ CMP بتعمل dest − source وبتضبط الـ flags **من غير ما تخزّن الناتج**. وبالنسبة للأرقام غير المؤشرة جدول المقارنة هو:
+
+| العلاقة | CF | ZF |
+|---|---|---|
+| dest > source | 0 | 0 |
+| dest = source | 0 | 1 |
+| dest < source | 1 | 0 |
+
+1. **2500H مقابل 1400H** → الـ dest أكبر: CF = 0 وZF = 0 وOF = 0. والـ \`JA\` هتقفز، والـ \`JB\` لأ.
+2. **1400H مقابل 2500H** → الـ dest أصغر، فمحتاج borrow: CF = 1 وZF = 0 وOF = 0. والـ \`JB\` هتقفز.
+3. **2500H مقابل 2500H** → متساويان: الطرح بيدي 0، فـ CF = 0 وZF = 1. والـ \`JE\` هتقفز.
+4. **SUB AX, AX** → AX = 0000H، فـ ZF = 1 وCF = 0. أي رقم ناقص نفسه بيدي صفر.
+5. **XOR DX, DX** → DX = 0000H وZF = 1 وCF = 0. والـ XOR لأي قيمة مع نفسها بيصفّر كل الـ bits.
+
+افتكر إن \`CMP\` هي \`SUB\` من غير كتابة الناتج: الـ operands بيفضلوا زي ما هما، لكن الـ flags بتوصف نتيجة الطرح.`,
+      },
+      {
+        title: 'Finding the lowest grade in an array',
+        kind: 'code',
+        language: 'asm',
+        caption: 'Scan a byte array and keep the smallest value.',
+        captionAr: 'امسح array من البايتات واحتفظ بأصغر قيمة.',
+        code: `GRADES DB 69, 87, 96, 45, 75
+LOWEST DB ?
+
+MOV CX, 5
+MOV BX, OFFSET GRADES
+MOV AL, 0FFH
+AGAIN: CMP AL, [BX]
+       JB    NEXT
+       MOV   AL, [BX]
+NEXT:  INC   BX
+       DEC   CX
+       JNZ   AGAIN
+       MOV   LOWEST, AL`,
+        solution: `The idea is a **running minimum**: AL holds the smallest grade seen so far and starts at **FFH**, the largest possible byte, so the first comparison always replaces it.
+
+Iteration trace:
+
+| Step | [BX] | AL before | CMP AL,[BX] | Action | AL after |
+|---|---|---|---|---|---|
+| 1 | 69 (45H) | FF | FF > 45 | JB not taken, copy | 45H |
+| 2 | 87 (57H) | 45 | 45 < 57 | JB taken, skip copy | 45H |
+| 3 | 96 (60H) | 45 | 45 < 60 | JB taken, skip copy | 45H |
+| 4 | 45 (2DH) | 45 | 45 > 2D | JB not taken, copy | 2DH |
+| 5 | 75 (4BH) | 2D | 2D < 4B | JB taken, skip copy | 2DH |
+
+After the fifth iteration AL = **2DH = 45**, which is moved to LOWEST.
+
+Why each instruction is there:
+
+- \`MOV CX, 5\` — the counter holds the number of elements; the loop runs exactly five times.
+- \`MOV BX, OFFSET GRADES\` — BX points at the first byte; \`[BX]\` reads the current grade.
+- \`MOV AL, 0FFH\` — initialises the minimum to the largest byte so any real grade wins.
+- \`CMP AL, [BX]\` then \`JB NEXT\` — if AL is **below** the current grade, keep AL and skip the copy. Unsigned comparison is correct here because grades are non-negative.
+- \`MOV AL, [BX]\` — otherwise the current grade is smaller, so it becomes the new minimum.
+- \`INC BX\` — advance to the next byte; a byte array needs an increment of 1.
+- \`DEC CX\` / \`JNZ AGAIN\` — repeat until the counter reaches zero.
+
+A common exam trap: starting AL at 00H instead of FFH would leave 0 as the minimum for ever, because no grade is below zero.`,
+        solutionAr: `الفكرة **running minimum**: الـ AL بيحمل أصغر درجة اتشافت لحد دلوقتي، وبيبدأ بـ **FFH**، أكبر بايت ممكن، فأول مقارنة دايمًا بتبدّله.
+
+تتبع الـ iterations:
+
+| الخطوة | [BX] | AL قبل | CMP AL,[BX] | الإجراء | AL بعد |
+|---|---|---|---|---|---|
+| 1 | 69 (45H) | FF | FF > 45 | JB مش هتقفز، انسخ | 45H |
+| 2 | 87 (57H) | 45 | 45 < 57 | JB هتقفز، تخطى النسخ | 45H |
+| 3 | 96 (60H) | 45 | 45 < 60 | JB هتقفز، تخطى النسخ | 45H |
+| 4 | 45 (2DH) | 45 | 45 > 2D | JB مش هتقفز، انسخ | 2DH |
+| 5 | 75 (4BH) | 2D | 2D < 4B | JB هتقفز، تخطى النسخ | 2DH |
+
+بعد الـ iteration الخامسة AL = **2DH = 45**، وبيتنقل للـ LOWEST.
+
+سبب كل تعليمة:
+
+- \`MOV CX, 5\` — العداد فيه عدد العناصر؛ والـ loop بتشتغل خمس مرات بالظبط.
+- \`MOV BX, OFFSET GRADES\` — الـ BX بيشاور على أول بايت؛ و\`[BX]\` بيقرا الدرجة الحالية.
+- \`MOV AL, 0FFH\` — بتبدأ الـ minimum بأكبر بايت، فأي درجة حقيقية هتغلبه.
+- \`CMP AL, [BX]\` وبعدها \`JB NEXT\` — لو الـ AL **أصغر** من الدرجة الحالية، سيبها وتخطى النسخ. والمقارنة غير المؤشرة صح هنا لأن الدرجات موجبة.
+- \`MOV AL, [BX]\` — غير كده الدرجة الحالية أصغر، فتبقى الـ minimum الجديد.
+- \`INC BX\` — انتقل للبايت اللي بعده؛ والـ byte array محتاج زيادة 1.
+- \`DEC CX\` / \`JNZ AGAIN\` — كرر لحد ما العداد يوصل صفر.
+
+فخ امتحان شائع: لو بدأت AL بـ 00H بدل FFH، الصفر هيفضل هو الـ minimum للأبد، لأن مفيش درجة أقل من صفر.`,
+      },
     ],
   },
 }

@@ -618,6 +618,49 @@ So \`Ax = 0\` has **2 free variables** and therefore infinitely many solutions, 
 
 إذن \`Ax = 0\` فيه **2 free variables** وبالتالي حلول لا نهائية، بيكوّنوا null space بُعدها 2.`,
       },
+      {
+        title: 'Inverse of a 2 × 2 matrix from its determinant',
+        kind: 'code',
+        language: 'text',
+        caption: 'Compute A⁻¹, then verify that A A⁻¹ = I.',
+        captionAr: 'احسب A⁻¹، ثم تأكد إن A A⁻¹ = I.',
+        code: `A = [ 4  7 ]
+    [ 2  6 ]
+
+Step 1: det(A) = ad − bc
+              = (4)(6) − (7)(2)
+              = 24 − 14
+              = 10
+
+Step 2: swap a and d, negate b and c
+        [ 6  −7 ]
+        [ −2  4 ]
+
+Step 3: divide by det(A)
+
+A⁻¹ = 1/10 [ 6  −7 ]  = [ 0.6  −0.7 ]
+           [ −2  4 ]    [ −0.2  0.4 ]
+
+Step 4: check A A⁻¹
+Row 1 · Col 1: 4(0.6) + 7(−0.2) = 2.4 − 1.4 = 1
+Row 1 · Col 2: 4(−0.7) + 7(0.4) = −2.8 + 2.8 = 0
+Row 2 · Col 1: 2(0.6) + 6(−0.2) = 1.2 − 1.2 = 0
+Row 2 · Col 2: 2(−0.7) + 6(0.4) = −1.4 + 2.4 = 1`,
+        solution: `1. **Check the determinant first.** det(A) = 24 − 14 = 10 ≠ 0, so the inverse exists. If the determinant had been 0, the correct answer would be "no inverse".
+2. **Swap the diagonal, negate the off-diagonal.** The adjugate of [[a, b], [c, d]] is [[d, −b], [−c, a]].
+3. **Divide every entry by the determinant**, not just the first one: A⁻¹ = (1/det A) · adj(A).
+4. **Verify by multiplication.** The identity matrix confirms both the arithmetic and the order: A A⁻¹ = A⁻¹ A = I.
+5. **A quick sanity check** is that det(A⁻¹) = 1/10, and indeed 0.6(0.4) − (−0.7)(−0.2) = 0.24 − 0.14 = 0.10.
+
+Exam trap: a common mistake is dividing only one row by the determinant, or forgetting the sign changes on b and c.`,
+        solutionAr: `1. **افحص الـ determinant الأول.** det(A) = 24 − 14 = 10 ≠ 0، فالـ inverse موجود. ولو كان الـ determinant صفر، الإجابة الصح كانت "مفيش inverse".
+2. **بدّل القطر، واعكس إشارة العناصر خارج القطر.** الـ adjugate للمصفوفة [[a, b], [c, d]] هو [[d, −b], [−c, a]].
+3. **اقسم كل عنصر على الـ determinant**، مش أول عنصر بس: A⁻¹ = (1/det A) · adj(A).
+4. **تأكد بالضرب.** مصفوفة الوحدة بتأكد الحساب والترتيب: A A⁻¹ = A⁻¹ A = I.
+5. **فحص سريع**: det(A⁻¹) = 1/10، وفعلًا 0.6(0.4) − (−0.7)(−0.2) = 0.24 − 0.14 = 0.10.
+
+فخ الامتحان: غلطة شائعة إنك تقسم صف واحد بس على الـ determinant، أو تنسى تغيير إشارة b وc.`,
+      },
     ],
   },
 

@@ -1794,7 +1794,89 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
 - \`res.json()\` is also asynchronous and returns a promise.
 - \`async\` functions always return a promise; errors become rejected promises unless caught.
 
-## 16. Exam traps
+## 16. Objects, properties and this
+
+An **object** is an unordered collection of **key-value pairs**. Each pair is a **property**; the key is a string (quotes are optional only when it is a valid identifier), and the value can be any type, including a function.
+
+    let person = { firstName: 'John', lastName: 'Doe', age: 25 };
+
+    let address = { 'building no': 3960, street: 'North 1st street' };
+
+Access a property in two ways:
+
+- **Dot notation** — \`person.firstName\`
+- **Bracket notation** — \`person['firstName']\`
+
+Bracket notation is **required** when the key contains a space (\`person['building no']\`) or when the key is held in a variable (\`person[key]\`).
+
+    person.age = 26;          // modify
+    person.city = 'Cairo';    // add
+    delete person.age;        // remove
+    console.log(person.age);  // undefined
+
+A **method** is a property whose value is a function. Inside a method, **\`this\`** refers to the object the method was called on.
+
+    const person = {
+      firstName: 'John',
+      lastName: 'Doe',
+      fullName: function () {
+        return this.firstName + ' ' + this.lastName;
+      },
+    };
+
+    person.fullName();   // "John Doe"  — calls the method
+    person.fullName;     // the function definition, not the result
+
+\`this\` depends on **how** a function is called, not where it is defined: in an object method it is the object; called alone it is the global object (or \`undefined\` in strict mode); in an event handler it is the element that received the event. \`call\`, \`apply\` and \`bind\` set \`this\` explicitly.
+
+## 17. Arrays and their methods
+
+A JavaScript **array** is an ordered list of values. It is **zero-indexed**, can hold **mixed types**, and grows or shrinks dynamically — no size is declared.
+
+    let colors = ['red', 'green', 'blue'];
+    let empty = [];
+    let nums = new Array(1, 2, 3);
+
+    colors[0];        // 'red'
+    colors[2] = 'K2'; // change an element
+    colors.length;    // 3
+
+**\`Array(3)\` is not \`[3]\`.** \`new Array(3)\` creates an array of length 3 with three empty slots; \`[3]\` creates an array containing the single value 3.
+
+| Method | Effect | Returns |
+|---|---|---|
+| **push(x)** | Adds x at the **end** | The new **length** |
+| **unshift(x)** | Adds x at the **beginning** | The new **length** |
+| **pop()** | Removes the **last** element | The **removed element** |
+| **shift()** | Removes the **first** element | The **removed element** |
+| **indexOf(x)** | Finds the first position of x | The index, or **−1** if absent |
+
+    let seas = ['Black', 'Red'];
+    seas.push('Baltic');     // length 3
+    seas.unshift('North');   // length 4
+    seas.pop();              // 'Baltic'
+    seas.shift();            // 'North'
+    seas.indexOf('Red');     // 1
+
+## 18. typeof and type checks
+
+\`typeof\` returns a **string** describing the type of a value:
+
+| Expression | Result |
+|---|---|
+| \`typeof "John"\` | \`"string"\` |
+| \`typeof 3.14\` | \`"number"\` |
+| \`typeof true\` | \`"boolean"\` |
+| \`typeof undefined\` | \`"undefined"\` |
+| \`typeof function () {}\` | \`"function"\` |
+| \`typeof null\` | \`"object"\` (historical bug) |
+| \`typeof [1, 2]\` | \`"object"\` |
+
+Because arrays and null both report \`"object"\`, use **\`Array.isArray(x)\`** for arrays and **\`x === null\`** for null. \`instanceof\` checks whether an object was created by a given constructor: \`[] instanceof Array\` is true.
+
+## 19. Exam traps
+
+
 
 - **\`==\` coerces types; \`===\` compares value and type.** \`"5" == 5\` is true; \`"5" === 5\` is false.
 - \`typeof null\` is \`"object"\` — a historical bug, not a real object.
@@ -1808,6 +1890,13 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
 - **\`fetch\` resolves even on 404/500**; check \`res.ok\`.
 - **Client-side validation is not security**; the server must validate again.
 - JavaScript in the browser is **single-threaded**; async does not mean parallel.
+- **Dot notation needs a valid identifier**; keys with spaces need brackets.
+- Accessing a **deleted** property returns \`undefined\`; \`delete\` removes the property, not the whole object.
+- **\`this\` is decided by the call site**, not by where the function was written.
+- **\`Array(3)\` has length 3 with empty slots; \`[3]\` has one element.**
+- **\`push\`/\`unshift\` return the new length; \`pop\`/\`shift\` return the removed element.**
+- **\`typeof null\` is \`"object"\`** and \`typeof []\` is \`"object"\` — use \`Array.isArray\`.
+- Calling a method **without parentheses** returns the function, not its result.
 `,
       keyTerms: [
         { term: 'JavaScript', definition: 'A programming language that adds interactivity and dynamic behaviour to web pages.' },
@@ -1823,6 +1912,11 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
         { term: 'Event', definition: 'An action such as a click or submit that JavaScript can respond to.' },
         { term: 'addEventListener', definition: 'Method that attaches an event handler to an element.' },
         { term: 'Client-side validation', definition: 'Checking form input in the browser before submission; must be backed by server-side validation.' },
+        { term: 'Object', definition: 'An unordered collection of key-value pairs; each pair is a property.' },
+        { term: 'Method', definition: 'A function stored as a property of an object.' },
+        { term: 'this', definition: 'A keyword bound to the object on which a method is called (or the global object/element depending on the call).' },
+        { term: 'typeof', definition: 'Operator returning a string such as "string", "number", "object" or "undefined".' },
+        { term: 'Array.isArray', definition: 'Reliable check for an array, because typeof [] is "object".' },
       ],
       formulas: [
         { label: 'Select by id', expr: 'document.getElementById("id")' },
@@ -1830,11 +1924,17 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
         { label: 'Change content', expr: 'element.innerHTML = "text"' },
         { label: 'Attach event', expr: 'element.addEventListener("click", fn)' },
         { label: 'Strict equality', expr: 'a === b' },
+        { label: 'Objects', expr: "let o = { key: 'value' }" },
+        { label: 'Bracket access', expr: "o['key with space']" },
+        { label: 'Array push', expr: 'arr.push(x)' },
+        { label: 'Array length', expr: 'arr.length' },
       ],
       hintsAr: [
         { title: '== ولا ===؟', body: '== بتقارن بعد تحويل النوع (type coercion)، و === بتقارن القيمة والنوع مع بعض. الأفضل دايمًا تستخدم === عشان تتجنب نتائج غريبة زي "5" == 5.' },
         { title: 'الـ DOM', body: 'الـ DOM شجرة تمثل صفحة HTML. JavaScript بتستخدمها عشان تقرأ وتعدل الصفحة. أشهر الطرق: getElementById و querySelector و querySelectorAll.' },
         { title: 'Client-side validation', body: 'التحقق في المتصفح بييدي رد فعل سريع ويقلل الحمل على السيرفر، لكنه مش كافي لوحده لأن المستخدم يقدر يعطّل JavaScript. لازم يبقى معاه تحقق على السيرفر.' },
+        { title: 'this في الـ objects', body: 'this بتتحدد حسب طريقة النداء مش مكان التعريف. في method زي person.fullName() بتشير للـ person نفسه؛ ولو ناديت الدالة لوحدها بتشير للـ global object (أو undefined في strict mode).' },
+        { title: 'Array(3) مش [3]', body: 'new Array(3) بتعمل array طولها 3 بخانات فاضية، لكن [3] بتعمل array فيها عنصر واحد قيمته 3. وtypeof [] بترجع "object"، فاستخدم Array.isArray عشان تتأكد.' },
       ],
       questions: [
         {
@@ -2054,6 +2154,86 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
           difficulty: 'medium',
           source: 'JS Lecture',
         },
+        {
+          id: 'web-c4-q19',
+          type: 'mcq',
+          prompt: 'Given `let address = { \'building no\': 3960 };`, how do you read the value?',
+          options: ['address.building no', 'address["building no"]', 'address(building no)', 'address->building no'],
+          answer: 1,
+          explanation: 'A key containing a space is not a valid identifier, so dot notation fails; bracket notation accepts any string key.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q20',
+          type: 'mcq',
+          prompt: 'After `delete person.age;`, reading `person.age` returns:',
+          options: ['0', 'null', 'undefined', 'an error'],
+          answer: 2,
+          explanation: 'The property is removed from the object; reading a missing property yields undefined, not null.',
+          difficulty: 'easy',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q21',
+          type: 'mcq',
+          prompt: 'Inside an object method, the `this` keyword refers to:',
+          options: ['the global window object', 'the object that owns the method', 'the function itself', 'undefined always'],
+          answer: 1,
+          explanation: 'In a method call such as person.fullName(), this is bound to person, the object the method was called on.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q22',
+          type: 'mcq',
+          prompt: 'What does `typeof null` return?',
+          options: ['"null"', '"object"', '"undefined"', '"boolean"'],
+          answer: 1,
+          explanation: 'typeof null returns "object" because of a historical bug in the first JavaScript implementation; test for null with === null.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q23',
+          type: 'mcq',
+          prompt: 'What is the difference between `new Array(3)` and `[3]`?',
+          options: ['No difference', 'new Array(3) has length 3 with empty slots; [3] has one element', '[3] has length 3', 'new Array(3) creates [3,3,3]'],
+          answer: 1,
+          explanation: 'A single numeric argument to Array() sets the length; an array literal containing 3 creates one element whose value is 3.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q24',
+          type: 'mcq',
+          prompt: 'What does `push()` return?',
+          options: ['The removed element', 'The new length of the array', 'The first element', 'undefined'],
+          answer: 1,
+          explanation: 'push adds at the end and returns the new length; pop, by contrast, returns the removed element.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q25',
+          type: 'mcq',
+          prompt: 'What does `typeof []` return?',
+          options: ['"array"', '"object"', '"list"', '"undefined"'],
+          answer: 1,
+          explanation: 'Arrays are objects in JavaScript, so typeof returns "object"; use Array.isArray([]) to detect an array reliably.',
+          difficulty: 'medium',
+          source: 'JS Lecture',
+        },
+        {
+          id: 'web-c4-q26',
+          type: 'tf',
+          prompt: 'A JavaScript array can hold values of different types and grows dynamically.',
+          options: ['True', 'False'],
+          answer: 0,
+          explanation: 'Arrays are not typed and have no fixed size; elements of mixed types can be pushed or assigned at any index.',
+          difficulty: 'easy',
+          source: 'JS Lecture',
+        },
       ],
       flashcards: [
         { id: 'web-c4-f1', front: 'What does JavaScript add to a page?', back: 'Interactivity and dynamic behaviour — validation, maps, charts, live content updates.' },
@@ -2066,6 +2246,451 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
         { id: 'web-c4-f8', front: 'How do you attach an event?', back: 'element.addEventListener("click", handler).' },
         { id: 'web-c4-f9', front: 'Why is server-side validation still needed?', back: 'Client-side checks can be bypassed or disabled by the user.' },
         { id: 'web-c4-f10', front: 'JSON.parse vs JSON.stringify?', back: 'parse turns JSON text into an object; stringify turns an object into JSON text.' },
+        { id: 'web-c4-f11', front: 'Dot vs bracket property access?', back: 'Dot needs a valid identifier; brackets accept any string key, including spaces and variable keys.' },
+        { id: 'web-c4-f12', front: 'push vs pop?', back: 'push adds at the end and returns the new length; pop removes the last element and returns it.' },
+      ],
+    },
+    {
+      id: 'c5',
+      number: 5,
+      title: 'PHP and Server-Side Scripting',
+      subtitle: 'Server-side execution, forms, MySQL, uploads and security',
+      summary: `# PHP and Server-Side Scripting
+
+## 1. What PHP is
+
+**PHP** stands for **PHP: Hypertext Preprocessor** (originally *Personal Home Page*). It is a **server-side scripting language** used to build dynamic web pages and web applications.
+
+- PHP code is **embedded in HTML**.
+- It is **executed on the server**, and the result (usually HTML) is sent to the browser.
+- Common uses: **form handling**, **database interaction** (MySQL), **session management**, **file uploads**, and **APIs**.
+
+The browser never receives the PHP source. It receives only the **output** that the PHP interpreter produced.
+
+## 2. How a PHP page is served
+
+When a user requests a page such as index.php:
+
+1. The browser sends an **HTTP request** to the web server.
+2. The server sees the **.php** extension and passes the file to the **PHP interpreter**.
+3. PHP executes the script, which may read a database, a file or a session.
+4. The interpreter produces **output** (normally HTML, sometimes JSON).
+5. The server sends that output back as the HTTP response.
+6. The browser renders the HTML, CSS and JavaScript it received.
+
+| Client (browser) | Server (web server + PHP) |
+|---|---|
+| Sends the HTTP request | Receives the request |
+| Receives HTML, CSS and JavaScript | Runs PHP and generates the output |
+| **Cannot see the PHP code** | Has full access to scripts, files and the database |
+
+This is the key distinction: **client-side code is downloaded and visible; server-side code stays on the server.**
+
+## 3. PHP vs client-side JavaScript
+
+| PHP (server-side) | JavaScript (client-side) |
+|---|---|
+| Runs on the **web server** | Runs in the **browser** |
+| Source is **hidden** from the user | Source is **visible** in developer tools |
+| Can access databases, files and sessions | Cannot access the server filesystem or database directly |
+| Generates the page before it is sent | Changes the page after it is loaded |
+| Handles login, uploads and storage | Handles clicks, validation and animation |
+
+They work together: JavaScript gives instant feedback in the browser, while PHP performs the trusted work on the server.
+
+## 4. Syntax basics
+
+PHP code lives between an opening and a closing tag, and every statement ends with a **semicolon**.
+
+    <?php
+    echo "Hello", " ", "World", "!";
+    ?>
+
+- **Variables** start with a dollar sign: $name, $age, $conn. They are case-sensitive.
+- **echo** writes output; it can take several comma-separated arguments.
+- **Strings** may use single quotes (literal) or double quotes (variables are interpolated).
+- **Concatenation** uses the **dot** operator, not +:
+
+    <?php
+    $firstName = "John";
+    $lastName  = "Doe";
+    $fullName  = $firstName . " " . $lastName;
+    echo $fullName;   // John Doe
+    ?>
+
+- **Comments:** // single line, # single line, /* block */.
+- **Arrays** are ordered maps: indexed arrays use numbers, associative arrays use string keys. The superglobals you will meet next are associative arrays.
+
+## 5. Forms and superglobals
+
+A form sends its fields to a PHP script. The method decides where the data travels.
+
+| GET | POST |
+|---|---|
+| Data is appended to the **URL** | Data travels in the **request body** |
+| Visible in the address bar and history | Not shown in the URL |
+| Limited length | Suitable for large data and uploads |
+| Good for search and filters | Required for passwords and changes |
+
+PHP exposes request data through **superglobals**:
+
+| Superglobal | Contains |
+|---|---|
+| **$_GET** | Values sent with the GET method |
+| **$_POST** | Values sent with the POST method |
+| **$_REQUEST** | GET, POST and cookie values combined (avoid for security-critical code) |
+| **$_FILES** | Uploaded file information |
+| **$_SESSION** | Data stored for one user across requests |
+| **$_SERVER** | Server and request metadata |
+
+Validation helpers:
+
+- **isset($x)** — true when the variable exists and is not null.
+- **empty($x)** — true for "", "0", 0, null and an unset variable.
+- **trim($x)** — removes surrounding whitespace.
+- **filter_var($x, FILTER_VALIDATE_EMAIL)** — validates an email address.
+- **preg_match($pattern, $x)** — matches a regular expression.
+- **htmlspecialchars($x)** — escapes output so it cannot inject HTML.
+
+    <?php
+    if ($_SERVER["REQUEST_METHOD"] === "POST") {
+      $name = trim($_POST["name"] ?? "");
+      if (empty($name)) {
+        echo "Name is required";
+      } else {
+        echo "Hello " . htmlspecialchars($name);
+      }
+    }
+    ?>
+
+**Client-side validation is a convenience; server-side validation is the security boundary.** Anyone can disable JavaScript or send a request with curl, so PHP must validate every field again.
+
+## 6. Connecting to MySQL
+
+PHP talks to MySQL through the **MySQLi** extension (or PDO). The basic flow is: connect, check the connection, run a query, close.
+
+    <?php
+    $servername = "localhost";
+    $username   = "root";
+    $password   = "";
+    $dbname     = "shop";
+
+    $conn = mysqli_connect($servername, $username, $password, $dbname);
+
+    if (!$conn) {
+      die("Connection failed: " . mysqli_connect_error());
+    }
+
+    echo "Connected successfully";
+    ?>
+
+- **localhost** means the database is on the same machine.
+- **mysqli_connect** returns a connection object, or false on failure.
+- **if (!$conn)** means "if the connection is not valid".
+- **mysqli_connect_error()** returns the reason for the failure.
+- **die()** prints the message and stops the script.
+
+Running a query safely:
+
+    <?php
+    $stmt = $conn->prepare("INSERT INTO student (name, age) VALUES (?, ?)");
+    $stmt->bind_param("si", $name, $age);
+    $stmt->execute();
+    $stmt->close();
+    $conn->close();
+    ?>
+
+A **prepared statement** sends the SQL structure and the data separately, so user input cannot change the query. String concatenation such as "SELECT * FROM users WHERE name = '" . $name . "'" is an open door to **SQL injection**.
+
+## 7. include and require
+
+Both statements copy the contents of another file into the current script. They are used for shared headers, footers, configuration and database connection code.
+
+| Statement | Behaviour on failure |
+|---|---|
+| **include** | Emits a warning and continues |
+| **require** | Emits a fatal error and stops the script |
+| **include_once / require_once** | Loads the file only once |
+
+Use **require** for code the page cannot work without (configuration, database connection). Never build an include path directly from user input, or an attacker may load an unintended file.
+
+## 8. File uploads
+
+An upload form needs three things: **method="post"**, **enctype="multipart/form-data"**, and an input of **type="file"**.
+
+    <form action="upload.php" method="post" enctype="multipart/form-data">
+      <input type="file" name="file">
+      <button type="submit">Upload</button>
+    </form>
+
+PHP stores the file in a temporary location and describes it in **$_FILES**:
+
+| Key | Meaning |
+|---|---|
+| **name** | Original file name supplied by the user |
+| **tmp_name** | Temporary path on the server |
+| **size** | Size in bytes |
+| **type** | Client-supplied MIME type (not trustworthy) |
+| **error** | Error code; 0 means success |
+
+    <?php
+    $tmp  = $_FILES["file"]["tmp_name"];
+    $name = basename($_FILES["file"]["name"]);
+    $dest = "uploads/" . $name;
+
+    if (move_uploaded_file($tmp, $dest)) {
+      echo "Uploaded";
+    } else {
+      echo "Upload failed";
+    }
+    ?>
+
+Rules that exam questions love:
+
+- Use **move_uploaded_file**, not rename or copy.
+- Validate **size**, **extension** and real file type on the server.
+- Generate a random name; never trust the original name.
+- Store uploads **outside the web root** or block script execution in the upload directory.
+- The **type** field comes from the client and can be forged.
+
+## 9. Sessions and cookies
+
+HTTP is stateless, so PHP needs a way to recognise the same user across requests.
+
+- **Cookies** are small values stored in the browser and sent back with every request. The user can read and edit them, so never store secrets there.
+- **Sessions** store data on the **server**; the browser only holds a session identifier cookie.
+- Call **session_start()** before reading or writing **$_SESSION**.
+- Logout should clear the session data and destroy the session (**session_destroy()**).
+
+## 10. Security essentials
+
+| Risk | Defence |
+|---|---|
+| **SQL injection** | Prepared statements with bound parameters |
+| **Cross-site scripting (XSS)** | Escape output with htmlspecialchars |
+| **Unsafe file upload** | Validate type and size, randomise the name, store outside the web root |
+| **Password theft** | Hash with password_hash and verify with password_verify |
+| **Session hijacking** | HTTPS, secure cookies, regenerate the session id on login |
+| **Information leakage** | Do not display raw errors in production |
+
+**Never trust anything that comes from the browser:** form fields, URLs, cookies, headers and uploaded files are all attacker-controlled.
+
+## 11. Exam traps
+
+- **PHP is server-side**; its source is never sent to the browser.
+- **The dot joins strings in PHP**, not +. In JavaScript the dot is property access.
+- **= assigns, == compares values, === compares values and types.**
+- **$_POST is for POST; $_GET is for GET.** GET data is visible in the URL.
+- **include warns; require stops the script.**
+- **move_uploaded_file** is the correct function for uploads; rename is not safe for this purpose.
+- **A file upload needs enctype="multipart/form-data"**; without it the file never arrives.
+- **Prepared statements** are the standard defence against SQL injection.
+- **isset is false for null; empty is true for "", "0", 0 and null.**
+- **session_start() must run before $_SESSION is used.**
+- **Client-side validation is not security**; validate again in PHP.
+- **htmlspecialchars is for output**, not for building SQL.
+`,
+      keyTerms: [
+        { term: 'PHP', definition: 'A server-side scripting language embedded in HTML and executed by the web server.' },
+        { term: 'Server-side', definition: 'Code that runs on the server; the browser receives only the generated output.' },
+        { term: 'Superglobal', definition: 'A built-in PHP array such as $_POST or $_GET that is available in every scope.' },
+        { term: '$_POST', definition: 'Associative array holding values submitted with the POST method.' },
+        { term: '$_GET', definition: 'Associative array holding values submitted in the URL query string.' },
+        { term: '$_FILES', definition: 'Associative array describing uploaded files: name, tmp_name, size, type and error.' },
+        { term: 'mysqli_connect', definition: 'Function that opens a connection to a MySQL database.' },
+        { term: 'Prepared statement', definition: 'A query template with bound parameters that prevents SQL injection.' },
+        { term: 'include / require', definition: 'Statements that insert another file; require stops on failure, include only warns.' },
+        { term: 'move_uploaded_file', definition: 'Safe function that moves an uploaded temporary file to its destination.' },
+        { term: 'Session', definition: 'Server-side storage for one user, identified by a cookie holding the session id.' },
+        { term: 'htmlspecialchars', definition: 'Function that escapes HTML characters before output, preventing XSS.' },
+        { term: 'SQL injection', definition: 'An attack that inserts SQL through unvalidated input; prevented by prepared statements.' },
+      ],
+      formulas: [
+        { label: 'Open PHP', expr: '<?php ... ?>' },
+        { label: 'Concatenate', expr: '$a . $b' },
+        { label: 'Read POST', expr: '$_POST["name"]' },
+        { label: 'Connect', expr: 'mysqli_connect($host, $user, $pass, $db)' },
+        { label: 'Move upload', expr: 'move_uploaded_file($tmp, $dest)' },
+        { label: 'Start session', expr: 'session_start()' },
+      ],
+      hintsAr: [
+        { title: 'PHP على السيرفر', body: 'PHP بتتنفّذ على السيرفر، والمتصفح بيستقبل HTML الناتج بس. عمره ما يشوف كود PHP، وده الفرق الأساسي بينها وبين JavaScript اللي بتتنزّل وتشتغل في المتصفح.' },
+        { title: 'النقطة مش الزائد', body: 'في PHP تجميع النصوص بالنقطة: $first . " " . $last. علامة + بتتحول لجمع أرقام، ولو النص مش رقمي ممكن تدّي صفر أو تحذير.' },
+        { title: 'SQL Injection', body: 'أي input من المستخدم لازم يتحط في prepared statement مع bind_param. تركيب الاستعلام بالنص مباشرة بيسمح للمهاجم يغيّر الـ WHERE أو يمسح الجدول.' },
+      ],
+      questions: [
+        {
+          id: 'web-c5-q1',
+          type: 'mcq',
+          prompt: 'What does PHP stand for?',
+          options: ['Personal Home Page', 'PHP: Hypertext Preprocessor', 'Public Hosting Protocol', 'Private HTML Processor'],
+          answer: 1,
+          explanation: 'The recursive name is PHP: Hypertext Preprocessor; Personal Home Page was the original name.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q2',
+          type: 'mcq',
+          prompt: 'Where is PHP code executed?',
+          options: ['In the browser', 'On the web server', 'In the database only', 'In the CSS engine'],
+          answer: 1,
+          explanation: 'The web server passes .php files to the PHP interpreter, which runs on the server and returns the output.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q3',
+          type: 'mcq',
+          prompt: 'What does the browser receive from a PHP page?',
+          options: ['The PHP source code', 'The generated HTML output', 'Only the database password', 'The interpreter binary'],
+          answer: 1,
+          explanation: 'PHP is executed before the response is sent, so the browser receives the produced HTML (or JSON), never the source.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q4',
+          type: 'mcq',
+          prompt: 'Which superglobal holds data submitted with the POST method?',
+          options: ['$_GET', '$_POST', '$_FILES', '$_SERVER'],
+          answer: 1,
+          explanation: '$_POST is the associative array of POST fields; $_GET holds URL query values.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q5',
+          type: 'mcq',
+          prompt: 'Which operator concatenates two strings in PHP?',
+          options: ['+', '.', '&', '::'],
+          answer: 1,
+          explanation: 'PHP uses the dot operator for string concatenation; + performs numeric addition.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q6',
+          type: 'mcq',
+          prompt: 'Which function opens a MySQL database connection in PHP?',
+          options: ['mysql_open()', 'mysqli_connect()', 'db_connect()', 'pdo_open()'],
+          answer: 1,
+          explanation: 'mysqli_connect(host, user, password, database) returns a connection object or false.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q7',
+          type: 'mcq',
+          prompt: 'How do you correctly check that a MySQLi connection failed?',
+          options: ['if ($conn) { ... }', 'if (!$conn) { ... }', 'if ($conn == true) { ... }', 'if ($conn = false) { ... }'],
+          answer: 1,
+          explanation: 'A failed connection is false, so !$conn is true; the assignment = in the last option is a bug.',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q8',
+          type: 'mcq',
+          prompt: 'What happens when a required file is missing with require?',
+          options: ['A warning is shown and the script continues', 'The script stops with a fatal error', 'The file is created automatically', 'PHP ignores it'],
+          answer: 1,
+          explanation: 'require produces a fatal error and stops execution; include only emits a warning and continues.',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q9',
+          type: 'mcq',
+          prompt: 'Which superglobal contains information about uploaded files?',
+          options: ['$_POST', '$_FILES', '$_UPLOAD', '$_GET'],
+          answer: 1,
+          explanation: '$_FILES holds name, tmp_name, size, type and error for each uploaded file.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q10',
+          type: 'mcq',
+          prompt: 'Which function moves an uploaded temporary file to its final destination?',
+          options: ['rename()', 'copy()', 'move_uploaded_file()', 'file_put_contents()'],
+          answer: 2,
+          explanation: 'move_uploaded_file is designed for uploads and checks that the source is a valid uploaded file.',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q11',
+          type: 'mcq',
+          prompt: 'What is the main defence against SQL injection?',
+          options: ['Client-side validation', 'Prepared statements with bound parameters', 'Hiding the database name', 'Using GET instead of POST'],
+          answer: 1,
+          explanation: 'Prepared statements send SQL structure and data separately, so input cannot alter the query.',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q12',
+          type: 'mcq',
+          prompt: 'Which statement about GET and POST is correct?',
+          options: ['GET sends data in the request body', 'POST appends data to the URL', 'GET data is visible in the URL', 'POST cannot be used with forms'],
+          answer: 2,
+          explanation: 'GET puts parameters in the query string, which is visible; POST sends them in the body.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q13',
+          type: 'mcq',
+          prompt: 'What does empty($x) return for $x = "0"?',
+          options: ['false', 'true', 'null', 'an error'],
+          answer: 1,
+          explanation: 'empty treats "0", 0, "", null and an unset variable as empty, which is a common source of bugs.',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q14',
+          type: 'mcq',
+          prompt: 'Which function should escape text before printing it into HTML?',
+          options: ['htmlspecialchars()', 'mysqli_connect()', 'move_uploaded_file()', 'session_start()'],
+          answer: 0,
+          explanation: 'htmlspecialchars converts <, >, & and quotes into entities, preventing HTML/script injection (XSS).',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q15',
+          type: 'tf',
+          prompt: "PHP source code can be viewed by the user through the browser page source.",
+          options: ['True', 'False'],
+          answer: 1,
+          explanation: 'The server executes PHP and sends only the output; the source remains on the server.',
+          difficulty: 'easy',
+          source: 'PHP Lecture',
+        },
+        {
+          id: 'web-c5-q16',
+          type: 'tf',
+          prompt: "A file upload requires the form to use enctype=\"multipart/form-data\".",
+          options: ['True', 'False'],
+          answer: 0,
+          explanation: 'Without multipart encoding the file contents are not transmitted; the form also needs method="post".',
+          difficulty: 'medium',
+          source: 'PHP Lecture',
+        },
+      ],
+      flashcards: [
+        { id: 'web-c5-f1', front: 'What is PHP?', back: 'A server-side scripting language embedded in HTML; the server executes it and sends the output.' },
+        { id: 'web-c5-f2', front: 'Where does PHP run?', back: 'On the web server, never in the browser.' },
+        { id: 'web-c5-f3', front: 'Which superglobal holds POST data?', back: '$_POST — an associative array of submitted fields.' },
+        { id: 'web-c5-f4', front: 'How do you concatenate strings in PHP?', back: 'With the dot operator: $a . $b.' },
+        { id: 'web-c5-f5', front: 'How do you connect to MySQL?', back: 'mysqli_connect(host, user, password, database); check the result with if (!$conn).' },
+        { id: 'web-c5-f6', front: 'include vs require?', back: 'include warns and continues; require stops with a fatal error.' },
+        { id: 'web-c5-f7', front: 'Which superglobal holds uploads?', back: '$_FILES — name, tmp_name, size, type and error.' },
+        { id: 'web-c5-f8', front: 'How do you move an uploaded file?', back: 'move_uploaded_file($tmp_name, $destination).' },
+        { id: 'web-c5-f9', front: 'How do you prevent SQL injection?', back: 'Use prepared statements with bound parameters, never string concatenation.' },
+        { id: 'web-c5-f10', front: 'Client-side vs server-side validation?', back: 'Client-side is a convenience; server-side (PHP) is the real security boundary.' },
       ],
     },
   ],
@@ -2073,5 +2698,6 @@ APIs exchange **JSON** text. \`JSON.stringify\` turns an object into text; \`JSO
     { label: 'Web Technology — HTML lectures', file: 'Web/Lectures/lecture 1_ web technology.pdf', kind: 'pdf' },
     { label: 'CSS lecture', file: 'Web/Lectures/Web Development-css.pdf', kind: 'pdf' },
     { label: 'JavaScript lecture', file: 'Web/Lectures/web Programming js_part 1.pdf', kind: 'pdf' },
+    { label: 'PHP lecture', file: 'Web/Lectures/web Development PHP.pdf', kind: 'pdf' },
   ],
 }

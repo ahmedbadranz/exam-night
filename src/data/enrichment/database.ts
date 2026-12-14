@@ -870,7 +870,131 @@ DROP DATABASE Shop;
 
 الـ \`DELETE\` بيفعّل row triggers وبيفحص كل صف؛ والـ \`TRUNCATE\` بيفك صفحات (deallocates pages) وبيصفّر identity counters في أنظمة كتير. والـ \`DROP\` كمان بيشيل الـ indexes والقيود والصلاحيات المرتبطة بالجدول.
 
-## 12. فخاخ الامتحان
+## 12. قراءة البيانات بـ SELECT
+
+الـ SELECT بترجّع **result set** من الصفوف. الـ clauses بتتكتب بترتيب ثابت، لكن الـ DBMS بينفّذها بترتيب مختلف.
+
+~~~sql
+SELECT   Name, Age
+FROM     employee
+WHERE    Age >= 32
+ORDER BY Age DESC;
+~~~
+
+| الـ Clause | وظيفتها |
+|---|---|
+| **SELECT** | الأعمدة أو التعبيرات اللي تظهر في الناتج |
+| **FROM** | الجدول أو الجداول اللي بتجي منها الصفوف |
+| **WHERE** | بيفلتر **الصفوف الفردية** قبل التجميع |
+| **GROUP BY** | بيجمع الصفوف في مجموعات بتشترك في نفس القيمة |
+| **HAVING** | بيفلتر **المجموعات** بعد الـ aggregation |
+| **ORDER BY** | بيرتب الناتج النهائي (ASC افتراضيًا، وDESC للعكس) |
+
+**ترتيب التقييم المنطقي:** FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. وعشان كده الـ alias اللي بيتعمل في SELECT ممكن تستخدمه في ORDER BY لكن مش في WHERE في معظم الأنظمة.
+
+- **DISTINCT** بتشيل الصفوف المكررة من الناتج: \`SELECT DISTINCT city FROM employee;\`
+- **النجمة** بترجّع كل الأعمدة؛ وفي الامتحان غالبًا اختيار غلط لو المطلوب عمودين بس.
+- **IS NULL** هو الاختبار الآمن الوحيد للقيمة الناقصة. \`Age = NULL\` عمرها ما تبقى صحيحة، لأن NULL معناها "غير معروف".
+- **BETWEEN a AND b** بتشمل الطرفين.
+- **LIKE** بتطابق أنماط النص: \`%\` = أي تسلسل، و\`_\` = حرف واحد.
+
+## 13. تعديل البيانات: INSERT وUPDATE وDELETE
+
+التلاتة دول DML؛ بيغيّروا **الصفوف**، مش الـ schema.
+
+~~~sql
+INSERT INTO employee (ID, Name, Age)
+VALUES (1, 'Ahmed', 30),
+       (2, 'Ali', 32);
+
+UPDATE employee
+SET    Age = 50
+WHERE  ID = 1;
+
+DELETE FROM employee
+WHERE  Age < 20;
+~~~
+
+- **INSERT** من غير column list لازم تدّي قيمة **لكل** عمود، بترتيب الجدول.
+- **UPDATE ... SET ... WHERE ...** بتغيّر الصفوف المحددة. **من غير WHERE بتغيّر كل الصفوف** — وده أشهر أمر خطير.
+- **DELETE ... WHERE ...** بتشيل صفوف وتسيب الجدول. **من غير WHERE بتشيل كل الصفوف.**
+- الـ COMMIT بتخلّي التغييرات دائمة؛ والـ ROLLBACK بترجعها لو الـ transaction لسه ما اتعملش commit.
+- INSERT وUPDATE وDELETE **مش** DDL؛ مش بتنشئ أو تمسح جداول.
+
+## 14. الـ Aggregates وGROUP BY وHAVING
+
+الـ **aggregate function** بتجمّع كذا صف في قيمة واحدة:
+
+| الدالة | بترجّع |
+|---|---|
+| **COUNT(*)** | عدد الصفوف |
+| **COUNT(column)** | عدد القيم **غير الـ NULL** في العمود ده |
+| **SUM(column)** | مجموع القيم الرقمية |
+| **AVG(column)** | المتوسط الحسابي (بيتجاهل NULL) |
+| **MIN / MAX** | أصغر / أكبر قيمة |
+
+~~~sql
+SELECT   city,
+         COUNT(*)      AS employees,
+         AVG(salary)   AS avg_salary
+FROM     employee
+GROUP BY city
+HAVING   COUNT(*) > 2;
+~~~
+
+- كل عمود في SELECT **مش** جوه aggregate لازم يظهر في **GROUP BY**، وإلا الاستعلام غلط في SQL القياسية.
+- **WHERE بتفلتر الصفوف قبل التجميع؛ وHAVING بتفلتر المجموعات بعد التجميع.** والـ HAVING هي المكان الوحيد اللي ينفع فيه شرط على aggregate.
+- COUNT(*) بتعد كل الصفوف؛ وCOUNT(salary) بتتخطى الصفوف اللي الـ salary فيها NULL.
+- DISTINCT جوه aggregate بتشيل التكرار قبل العد: COUNT(DISTINCT city).
+
+## 15. ربط الجداول (Joins)
+
+الـ join بيجمع صفوف من جدولين بشرط مطابقة. من غير شرط الناتج بيبقى **Cartesian product** — كل صف في جدول متقابل مع كل صف في الجدول التاني.
+
+~~~sql
+SELECT c.Name, o.OrderId, o.Total
+FROM   Customer c
+JOIN   Orders o ON c.CustId = o.CustId;
+~~~
+
+| نوع الـ Join | بترجّع إيه |
+|---|---|
+| **INNER JOIN** | الصفوف اللي ليها تطابق في **الجدولين** بس |
+| **LEFT JOIN** | كل صفوف الشمال، زائد المطابقات من اليمين (NULL لو مفيش) |
+| **RIGHT JOIN** | كل صفوف اليمين، زائد المطابقات من الشمال |
+| **FULL OUTER JOIN** | كل الصفوف من الجهتين، ومتطابقة حيث ممكن |
+
+- الـ **table aliases** (Customer c) بتخلي الاستعلامات الطويلة مقروءة، ومطلوبة لو نفس الجدول متكرر.
+- حدد الأعمدة الغامضة: c.CustId واضح، لكن CustId لوحدها ممكن تكون ambiguous.
+- الصيغة القديمة FROM Customer, Orders WHERE Customer.CustId = Orders.CustId هي inner join مكتوبة بشرط WHERE.
+- **JOIN ... ON** أفضل لأن شرط الربط بيفضل منفصل عن فلاتر الصفوف.
+
+استعلامات تمرين Car Sales محلولة:
+
+~~~sql
+-- 1. الموديلات اللي سعرها 50,000 أو أكتر
+SELECT Model FROM CAR WHERE Price >= 50000;
+
+-- 2. رقم الموديل والاسم لعربيات TOYOTA أو NISSAN
+SELECT Serial_No, Model FROM CAR
+WHERE Manufacturer IN ('TOYOTA', 'NISSAN');
+
+-- 3. إضافة عمود age لجدول salesperson
+ALTER TABLE SALESPERSON ADD Age INT;
+
+-- 4. حذف الـ options اللي سعرها أكبر من 200
+DELETE FROM OPTIONS WHERE Price > 200;
+
+-- 5. العملاء اللي عملوا أوردرات اتشحنت
+SELECT DISTINCT c.Name
+FROM Customer c
+JOIN Orders o   ON c.CustId = o.CustId
+JOIN Shipment s ON o.OrderId = s.OrderId;
+~~~
+
+## 16. فخاخ الامتحان
+
+
 
 - **DDL مش DML.** \`CREATE\` و\`ALTER\` و\`DROP\` و\`TRUNCATE\` هي DDL؛ و\`SELECT\` و\`INSERT\` و\`UPDATE\` و\`DELETE\` هي DML.
 - **PRIMARY KEY = UNIQUE + NOT NULL**، لكن \`UNIQUE\` لوحده بيسمح بـ nulls.
@@ -880,6 +1004,13 @@ DROP DATABASE Shop;
 - **\`DROP\` بيشيل الهيكل؛ \`DELETE\` لأ.**
 - الـ \`CHECK\` constraint مش بيقدر يفرض قاعدة محتاجة صف تاني (استخدم trigger أو foreign key).
 - الـ \`DEFAULT\` مش بيستبدل \`NULL\` صريحة.
+- **ORDER BY افتراضيًا ASC**؛ والـ DESC لازم تتكتب صريح.
+- **WHERE بتفلتر الصفوف؛ وHAVING بتفلتر المجموعات.** شرط aggregate في WHERE غلط.
+- **COUNT(*) بتعد الصفوف؛ وCOUNT(column) بتتجاهل NULL.**
+- **UPDATE أو DELETE من غير WHERE بتأثر على كل الصفوف.**
+- **JOIN من غير ON** بيعمل Cartesian product.
+- = NULL عمرها ما تبقى صحيحة؛ استخدم **IS NULL**.
+- **DISTINCT بتطبق على كل SELECT list**، مش على عمود واحد.
 
 ## Exam focus
 
@@ -938,6 +1069,67 @@ TRUNCATE TABLE Student;
 DROP TABLE Student;`,
         solution: `\`ALTER\` changes the **structure** without losing the data. \`TRUNCATE\` empties the rows but keeps the table. \`DROP\` deletes the table **and** its data. \`DELETE FROM Student;\` would also empty the rows but is slower and can be rolled back.`,
         solutionAr: `\`ALTER\` بتغيّر الـ **structure** من غير ما تضيع البيانات. \`TRUNCATE\` بتفضي الـ rows لكن بتسيب الجدول. \`DROP\` بتمسح الجدول **وده** بياناته. \`DELETE FROM Student;\` برضه بتفضي الـ rows لكن أبطأ ويمكن التراجع عنها.`,
+      },
+      {
+        title: 'University schema: DDL then DML',
+        kind: 'code',
+        language: 'sql',
+        caption: 'Create two related tables, fill them, then query, update and delete.',
+        captionAr: 'أنشئ جدولين مرتبطين، املأهم، ثم استعلم وعدّل واحذف.',
+        code: `CREATE TABLE STUDENT (
+  Student_ID INT PRIMARY KEY,
+  Name       VARCHAR(100) NOT NULL,
+  Department VARCHAR(50),
+  Age        INT CHECK (Age >= 17),
+  GPA        DECIMAL(3,2)
+);
+
+CREATE TABLE ENROLLMENT (
+  Student_ID INT,
+  Course_ID  INT,
+  Semester   VARCHAR(30),
+  Grade      INT,
+  PRIMARY KEY (Student_ID, Course_ID),
+  FOREIGN KEY (Student_ID) REFERENCES STUDENT(Student_ID)
+);
+
+INSERT INTO STUDENT
+VALUES (2026001, 'Mona Ali', 'IS', 20, 3.5),
+       (2026002, 'Omar Hassan', 'CS', 21, 3.2);
+
+INSERT INTO ENROLLMENT
+VALUES (2026001, 101, 'First', 90),
+       (2026002, 101, 'First', 75);
+
+SELECT s.Name, e.Course_ID, e.Grade
+FROM   STUDENT s
+JOIN   ENROLLMENT e ON s.Student_ID = e.Student_ID
+WHERE  e.Grade >= 80;
+
+SELECT Department, COUNT(*) AS students, AVG(GPA) AS avg_gpa
+FROM   STUDENT
+GROUP BY Department
+HAVING COUNT(*) >= 1;
+
+UPDATE STUDENT SET GPA = 3.8 WHERE Student_ID = 2026001;
+
+DELETE FROM ENROLLMENT WHERE Student_ID = 2026002;`,
+        solution: `1. **Create the parent first.** ENROLLMENT has a foreign key to STUDENT, so STUDENT must already exist.
+2. **Composite primary key.** ENROLLMENT is identified by the pair (Student_ID, Course_ID), so one student cannot enrol twice in the same course.
+3. **INSERT** supplies every column in table order; multi-row VALUES is one statement, not several.
+4. **JOIN** keeps only students with a matching enrolment; the WHERE then filters rows before any grouping.
+5. **GROUP BY Department** produces one row per department; every non-aggregated SELECT column (Department) is in GROUP BY.
+6. **HAVING** filters the groups after COUNT and AVG are computed.
+7. **UPDATE ... WHERE** changes one row. Without WHERE it would change every student's GPA.
+8. **DELETE ... WHERE** removes selected rows and keeps the table; without WHERE it would empty the whole table.`,
+        solutionAr: `1. **أنشئ الجدول الأب الأول.** جدول ENROLLMENT فيه foreign key للـ STUDENT، فلازم STUDENT يكون موجود قبلها.
+2. **Composite primary key.** الـ ENROLLMENT بيتعرف بالزوج (Student_ID, Course_ID)، فمينفعش الطالب يتسجل مرتين في نفس الكورس.
+3. **INSERT** بتدّي كل عمود بترتيب الجدول؛ وVALUES متعددة الصفوف statement واحدة مش كذا واحدة.
+4. **JOIN** بتسيب الطلبة اللي ليهم enrollment مطابق؛ وبعدها WHERE بتفلتر الصفوف قبل أي تجميع.
+5. **GROUP BY Department** بتعمل صف لكل قسم؛ وكل عمود غير aggregate في SELECT (Department) لازم يكون في GROUP BY.
+6. **HAVING** بتفلتر المجموعات بعد حساب COUNT وAVG.
+7. **UPDATE ... WHERE** بتغيّر صف واحد. من غير WHERE كانت هتغيّر GPA لكل الطلبة.
+8. **DELETE ... WHERE** بتشيل صفوف محددة وتسيب الجدول؛ من غير WHERE كانت هتفرّغ الجدول كله.`,
       },
     ],
   },
