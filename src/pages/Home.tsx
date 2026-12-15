@@ -17,6 +17,7 @@ import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
 import { chapterKey, readySubjects, subjects, totalChapters, totalQuestions } from '../data/subjects'
 import { SubjectCard } from '../components/SubjectCard'
+import { ExamSchedule } from '../components/ExamSchedule'
 import { SectionTitle } from '../components/ui'
 
 export function Home() {
@@ -138,6 +139,9 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      {/* Exam schedule */}
+      <ExamSchedule />
 
       {/* Subjects */}
       <section>
