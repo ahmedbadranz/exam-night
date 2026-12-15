@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BarChart3,
   BookOpen,
+  CalendarDays,
   Flame,
   GraduationCap,
   Home,
@@ -22,6 +23,7 @@ import { SubjectIcon } from './ui'
 
 const navItems = [
   { to: '/', key: 'navHome', icon: Home, end: true },
+  { to: '/schedule', key: 'navSchedule', icon: CalendarDays },
   { to: '/subjects', key: 'navSubjects', icon: BookOpen },
   { to: '/tools', key: 'navTools', icon: Wrench },
   { to: '/search', key: 'navSearch', icon: Search },

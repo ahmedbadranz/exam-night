@@ -6,6 +6,7 @@ import { ProgressProvider } from './lib/progress'
 import { Layout } from './components/Layout'
 import { EmptyState } from './components/ui'
 import { Home } from './pages/Home'
+import { SchedulePage } from './pages/SchedulePage'
 import { SubjectsPage } from './pages/SubjectsPage'
 import { SubjectPage } from './pages/SubjectPage'
 import { ChapterPage } from './pages/ChapterPage'
@@ -67,6 +68,7 @@ export default function App() {
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<Home />} />
+                <Route path="schedule" element={<SchedulePage />} />
                 <Route path="subjects" element={<SubjectsPage />} />
                 <Route path="subject/:subjectId" element={<SubjectPage />} />
                 <Route path="subject/:subjectId/chapter/:chapterId" element={<ChapterPage />} />

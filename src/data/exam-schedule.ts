@@ -14,6 +14,14 @@ export interface ExamEntry {
   period: ExamPeriod
 }
 
+/** Public URL of the original PDF stored in `public/exam-timetable.pdf`. */
+export const schedulePdfUrl = `${import.meta.env.BASE_URL}exam-timetable.pdf`
+
+/** Localized filename suggested when the user downloads the timetable. */
+export function schedulePdfName(isAr: boolean) {
+  return isAr ? 'جدول الامتحانات.pdf' : 'Exam-Timetable-2026-2027.pdf'
+}
+
 /** Official Level 2 first-semester exam timetable, sorted chronologically. */
 export const examSchedule: ExamEntry[] = [
   {
