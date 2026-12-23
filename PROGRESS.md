@@ -46,7 +46,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 7. Light/dark mode.
 8. No backend: progress stored in `localStorage`.
 9. HashRouter + `base: './'` for static hosting anywhere.
-10. Deployed as a **public GitHub Pages** site: <https://badranuxui.github.io/exam-night/>.
+10. Deployed as a **public GitHub Pages** site: <https://ahmedbadranz.github.io/exam-night/>.
 
 ---
 
@@ -63,7 +63,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - **PWA complete**: manifest, icons (192/512/maskable/apple), service worker with precache + Google Fonts runtime caching. Offline verified with Chrome offline mode (home and chapter load with the network disabled).
 - **All seven subjects written and registered** (`status: 'ready'`).
 - Home quick actions (random quiz / flashcards) now pick a **random ready subject** instead of always Database.
-- **Deployed on GitHub Pages:** <https://badranuxui.github.io/exam-night/> (public repo `badranuxui/exam-night`). Auto-deploys on every push to `main` via `.github/workflows/deploy.yml`.
+- **Deployed on GitHub Pages:** <https://ahmedbadranz.github.io/exam-night/> (public repo `ahmedbadranz/exam-night`, formerly `badranuxui/exam-night`). Auto-deploys on every push to `main` via `.github/workflows/deploy.yml`.
 - **Scanned Data Structures exams OCR'd and mined.** `tools/ocr.py` (RapidOCR) + `tools/ocr-scans.sh` produced `content/ocr/`. The 2023/2024 and 2025/2026 finals, the solved midterm and the Arabic midterm added **73 new questions** (Data Structures 84 → 157). Answers were taken from the marked/circled options in the scans.
 - The **official exam timetable** (`جدول الامتحانات.pdf`, 1 page) arrived on 2026-12-15 and is wired into the platform: a live countdown to the next exam on Home plus a dedicated **Schedule page** (`/schedule`, linked in the sidebar) with a polished hero, all 7 exams (course code, date, time, morning/evening period, status), the official instructions, and subject links. Dates/helpers live in `src/data/exam-schedule.ts` and `src/lib/exam-schedule.ts`; UI lives in `src/components/ExamSchedule.tsx` and `src/pages/SchedulePage.tsx`. The original PDF is uploaded as `public/exam-timetable.pdf` and is downloadable from both Home and the Schedule page (`download` attribute, localized filename).
 - **Bilingual explanations:** every one of the 35 chapters now has an Arabic explanation (`summaryAr`) that keeps the English technical terms. In Arabic UI the Arabic explanation is shown by default, with a per-chapter **Arabic ⇄ English** toggle. Questions stay English in both modes.

@@ -1,6 +1,6 @@
 import puppeteer from 'puppeteer-core'
 
-const BASE = 'https://badranuxui.github.io/exam-night/#'
+const BASE = 'https://ahmedbadranz.github.io/exam-night/#'
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome',
   headless: 'new',
