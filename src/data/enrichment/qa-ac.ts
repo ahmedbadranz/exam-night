@@ -638,7 +638,19 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 - **Black belt** — بيقود مشاريع معقدة full-time وبيوجّه green belts.
 - **Master black belt** — بيملك الاستراتيجية ويدرّب الـ belts.
 
-## 3. Lean مقابل Six Sigma مقابل TQM
+## 3. شهادة Six Sigma ومبادئها الأساسية
+
+الشهادة بتكون على مستوى **belt** (Yellow أو Green أو Black). المتقدم بيحضر **accredited training course** (مثلاً عن طريق ASQ أو مزوّد تدريب معتمد)، وبيذاكر منهج **DMAIC** والإحصاء الأساسي، وبعدين ينجح في امتحان الشهادة. ولـ **Green Belt** و**Black Belt** غالباً لازم كمان يقود أو يكمل مشروع تحسين حقيقي بنتائج قابلة للقياس.
+
+**المبادئ الخمسة الأساسية لـ Six Sigma**:
+
+1. **Focus on the customer** — جودة المنتج بتتحدد من العميل.
+2. **Use data, not opinions** — القرارات مبنية على الحقائق والقياس.
+3. **Focus on the process** — العيوب بتيجي من العملية، فحسّنها بدل ما تلوم الناس.
+4. **Manage proactively** — امنع المشاكل بدل ما تتفاعل معاها بعد حدوثها.
+5. **Work across boundaries** — الفرق تتعاون بين الأقسام بدل العمل في silos.
+
+## 4. Lean مقابل Six Sigma مقابل TQM
 
 | البُعد | Lean | Six Sigma | TQM |
 |---|---|---|---|
@@ -650,7 +662,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 **Lean Six Sigma** بيجمع الاتنين: Lean بيشيل الهدر ويسرّع التدفق، وSix Sigma بيقلل التباين والعيوب.
 
-## 4. التحسين المستمر وPDCA
+## 5. التحسين المستمر وPDCA
 
 دورة **PDCA** (دورة Deming) هي محرك التحسين المستمر:
 
@@ -661,13 +673,13 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 **Kaizen** هي الجانب الثقافي لنفس الفكرة: الكل، كل يوم، بيعملوا تحسينات صغيرة.
 
-## 5. Benchmarking
+## 6. Benchmarking
 
 الـ **Benchmarking** بيقارن عمليات وأداء المنظمة بـ **المنافسين أو قادة الصناعة** عشان يلاقي الفجوات ويتبنى أفضل الممارسات.
 
 الأنواع: internal وcompetitive وfunctional وgeneric.
 
-## 6. Value-added مقابل Non-value-added خطوة بخطوة
+## 7. Value-added مقابل Non-value-added خطوة بخطوة
 
 في أي value stream map كل خطوة بتكون واحدة من تلاتة:
 
@@ -692,7 +704,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 يعني تقريبًا **90% من الوقت المنقضي هدر**، وأغلبه انتظار. الـ Lean هيهاجم الطابور (pull system وWIP limits) والتحويلات قبل ما يطلب من حد يشتغل أسرع. دي الفكرة المركزية في Lean: **إزالة الهدر أفضل من تسريع الشغل**.
 
-## 7. Takt Time وLittle's Law خطوة بخطوة
+## 8. Takt Time وLittle's Law خطوة بخطوة
 
 **Takt time** هي الإيقاع اللي العملية لازم تحافظ عليه عشان تلبي الطلب:
 
@@ -710,7 +722,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 لو فيه 60 تذكرة مفتوحة (WIP) والفريق بيخلص 30 في اليوم (throughput)، متوسط الـ lead time = \`60 / 30 = 2 يوم\`. عشان تنصّف الـ lead time تقدر تضاعف الـ throughput أو **تنصّف الـ WIP**. والـ Kanban بيعمل التانية، وهي عادةً أرخص.
 
-## 8. الهدر الثمانية في الواقع
+## 9. الهدر الثمانية في الواقع
 
 | الهدر | مثال في السوفتوير/المكتب |
 |---|---|
@@ -725,7 +737,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 الحفظ بـ **DOWNTIME**. لاحظ إن أكبر هدر في الخدمات عادةً **waiting**، وفي التصنيع غالبًا **inventory** — والاتنين شكل من الشغل المنتظر في طوابير.
 
-## 9. DMAIC على حالة صغيرة
+## 10. DMAIC على حالة صغيرة
 
 فريق اتقاله "تأكيد الأوردرات أونلاين بياخد وقت طويل".
 
@@ -737,7 +749,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 فيه ميزتين بيخلوا ده Six Sigma مش تحسين عادي: إنه **data-driven في كل مرحلة**، وإن مرحلة **Control** بتمنع المكسب من التلاشي. وتخطي الـ Control أشهر سبب لاختفاء التحسينات.
 
-## 10. اختيار المنهجية
+## 11. اختيار المنهجية
 
 | الحالة | المنهجية |
 |---|---|
@@ -749,7 +761,7 @@ If \`Cpk\` were below 1, the process would produce defects outside the spec.`,
 
 سؤال اختبار مفيد: *"هل العملية موجودة؟"*. لو أيوه، حسّنها بـ DMAIC؛ ولو لأ، صمّمها بـ DMADV. ولو البيانات أغلبها عن **الوقت** مش العيوب، فأدوات Lean عادةً تيجي الأول.
 
-## 11. فخاخ الامتحان
+## 12. فخاخ الامتحان
 
 - Kaizen **مستمر وصغير وتدريجي** — مش تغيير كبير لمرة واحدة.
 - الـ Benchmarking بيقارن بـ **الأفضل**، مش بماضيك أنت.

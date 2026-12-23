@@ -990,7 +990,19 @@ Lean tools:
 - **Black belt** — leads complex projects full-time and mentors green belts.
 - **Master black belt** — owns the strategy and trains belts.
 
-## 3. Lean vs Six Sigma vs TQM
+## 3. Six Sigma certification and core principles
+
+Certification follows a **belt** level (Yellow, Green or Black). Candidates attend an **accredited training course** (for example through ASQ or another provider), study the **DMAIC** method and basic statistics, then pass a certification exam. For **Green Belt** and **Black Belt**, candidates usually must also lead or complete a real improvement project with measurable results.
+
+The **five key Six Sigma principles**:
+
+1. **Focus on the customer** — quality is defined by the customer.
+2. **Use data, not opinions** — decisions rest on facts and measurement.
+3. **Focus on the process** — defects come from the process, so improve it rather than blame people.
+4. **Manage proactively** — prevent problems instead of reacting to them.
+5. **Work across boundaries** — teams collaborate across departments instead of working in silos.
+
+## 4. Lean vs Six Sigma vs TQM
 
 | Dimension | Lean | Six Sigma | TQM |
 |---|---|---|---|
@@ -1002,7 +1014,7 @@ Lean tools:
 
 **Lean Six Sigma** combines both: Lean removes waste and speeds up flow, Six Sigma reduces variation and defects.
 
-## 4. Continuous improvement and PDCA
+## 5. Continuous improvement and PDCA
 
 The **PDCA** cycle (Deming cycle) is the engine of continuous improvement:
 
@@ -1013,13 +1025,13 @@ The **PDCA** cycle (Deming cycle) is the engine of continuous improvement:
 
 **Kaizen** is the cultural side of the same idea: everyone, every day, making small improvements.
 
-## 5. Benchmarking
+## 6. Benchmarking
 
 **Benchmarking** compares an organisation’s processes and performance with **competitors or industry leaders** to find gaps and adopt best practice.
 
 Types: internal, competitive, functional and generic.
 
-## 6. Value-added vs non-value-added, worked
+## 7. Value-added vs non-value-added, worked
 
 In a value stream map every step is one of three things:
 
@@ -1044,7 +1056,7 @@ A support-ticket process:
 
 So almost **90% of the elapsed time is waste**, mostly waiting. Lean would attack the queue (pull system, WIP limits) and the handoffs before asking anyone to work faster. That is the central Lean insight: **removing waste beats speeding up work**.
 
-## 7. Takt time and Little's Law, worked
+## 8. Takt time and Little's Law, worked
 
 **Takt time** is the pace the process must sustain to meet demand:
 
@@ -1062,7 +1074,7 @@ The team must complete one ticket every 4 minutes on average. If the actual pace
 
 If 60 tickets are open (WIP) and the team finishes 30 per day (throughput), the average lead time is \`60 / 30 = 2 days\`. To halve the lead time you can either double throughput or **halve WIP**. Kanban does the second, which is usually cheaper.
 
-## 8. The eight wastes in practice
+## 9. The eight wastes in practice
 
 | Waste | Software / office example |
 |---|---|
@@ -1077,7 +1089,7 @@ If 60 tickets are open (WIP) and the team finishes 30 per day (throughput), the 
 
 The memory aid is **DOWNTIME**. Note that in services the biggest waste is usually **waiting**, and in manufacturing it is often **inventory** — both are forms of queued work.
 
-## 9. DMAIC, worked on a small case
+## 10. DMAIC, worked on a small case
 
 A team is told "online orders take too long to confirm".
 
@@ -1089,7 +1101,7 @@ A team is told "online orders take too long to confirm".
 
 Two features make this Six Sigma rather than plain improvement: it is **data-driven at every phase**, and the **Control** phase prevents the gain from decaying. Skipping Control is the most common reason improvements disappear.
 
-## 10. Choosing the method
+## 11. Choosing the method
 
 | Situation | Method |
 |---|---|
@@ -1101,7 +1113,7 @@ Two features make this Six Sigma rather than plain improvement: it is **data-dri
 
 A useful test question is *"does the process exist?"*. If yes, improve it with DMAIC; if no, design it with DMADV. And if the data is mostly about **time** rather than defects, Lean tools usually come first.
 
-## 11. Exam traps
+## 12. Exam traps
 
 - Kaizen is **continuous, small, incremental** — not a one-time big change.
 - Benchmarking compares with **the best**, not with your own past.
@@ -1364,6 +1376,36 @@ A useful test question is *"does the process exist?"*. If yes, improve it with D
           explanation: 'Lean Six Sigma merges Lean speed and waste removal with Six Sigma statistical defect reduction.',
           difficulty: 'easy',
           source: 'Chapter 2',
+        },
+        {
+          id: 'qa-c3-q19',
+          type: 'mcq',
+          prompt: 'Besides passing a certification exam, what is usually required for Six Sigma Green Belt or Black Belt certification?',
+          options: [
+            'Only memorising the control-chart formulas',
+            'Leading or completing a real improvement project with measurable results',
+            'A degree in statistics only',
+            'Nothing else — the exam alone is enough',
+          ],
+          answer: 1,
+          explanation: 'Candidates attend accredited training and pass an exam; Green and Black Belts usually must also lead or complete a real improvement project with measurable results.',
+          difficulty: 'medium',
+          source: 'Chapter 3',
+        },
+        {
+          id: 'qa-c3-q20',
+          type: 'mcq',
+          prompt: 'Which of the following is one of the five key Six Sigma principles?',
+          options: [
+            'Base decisions on opinions rather than measurement',
+            'Blame individuals for every defect',
+            'Focus on the process, not on blaming people',
+            'Work only inside departmental silos',
+          ],
+          answer: 2,
+          explanation: 'The five key principles are customer focus, data-driven decisions, process focus, proactive management and cross-boundary collaboration.',
+          difficulty: 'easy',
+          source: 'Chapter 3',
         },
       ],
       flashcards: [

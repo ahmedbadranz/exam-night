@@ -15,6 +15,10 @@ const pages = [
   'microprocessor/c4',
   'linear-algebra/c3',
   'logical-programming/c3',
+  'logical-programming/c4',
+  'logical-programming/c5',
+  'logical-programming/c6',
+  'logical-programming/c7',
   'database/c2',
 ]
 

@@ -1401,6 +1401,1128 @@ Trace output is the fastest way to diagnose an unexpected \`false\`: you can see
         { id: 'lp-c3-f9', front: 'Trace ports?', back: 'Call, Exit, Redo, Fail.' },
       ],
     },
+    /* ============================================================
+       CHAPTER 4 — Lists, Recursion, and Input/Output in Prolog
+       ============================================================ */
+    {
+      id: 'c4',
+      number: 4,
+      title: "Lists, Recursion, and Input/Output in Prolog",
+      subtitle: "List processing, recursive predicates, tail recursion, I/O and files",
+      summary: `# Lists, Recursion, and Input/Output in Prolog
+
+## 1. From logic to practical programs
+
+Chapters 2–3 introduced list syntax and proof search. This chapter turns those foundations into working Prolog: **lists** for dynamic collections, **recursion** for structures of arbitrary length, and **I/O** for interacting with users and files. Together they underpin symbolic computation, NLP and AI applications.
+
+## 2. Lists in Prolog
+
+A **list** is an ordered collection written between square brackets: \`[apple, banana, cherry]\`. Elements may be atoms, numbers, variables or other lists. The **empty list** \`[]\` is the base case (termination point) of list processing.
+
+The **head–tail notation** \`[Head|Tail]\` decomposes a list: \`Head\` is the first element and \`Tail\` is the remaining list. For \`[a,b,c]\`, \`Head = a\` and \`Tail = [b,c]\`; the tail is itself a list, not the last element.
+
+| Operation | Meaning |
+|---|---|
+| Head extraction | retrieve the first element |
+| Tail extraction | retrieve the list after the first element |
+| Membership check | test whether an element occurs in the list |
+| Concatenation | join two lists together |
+| Length calculation | count the elements of the list |
+
+Classic predicates built with recursion:
+
+    % member/2: X is an element of the list
+    member(X, [X|_]).
+    member(X, [_|T]) :- member(X, T).
+
+    % append/3: concatenate two lists
+    append([], L, L).
+    append([H|T], L2, [H|R]) :- append(T, L2, R).
+
+    % length/2: number of elements
+    length([], 0).
+    length([_|T], N) :- length(T, M), N is M + 1.
+
+Queries: \`?- member(3, [1,2,3,4]).\` → true; \`?- append([1,2],[3,4],X).\` → \`X = [1,2,3,4]\`; \`?- length([a,b,c],N).\` → \`N = 3\`.
+
+### Lists as data representation
+
+| Use | Idea |
+|---|---|
+| Sets | unordered collections |
+| Sequences | ordered lists |
+| Stacks / queues | LIFO / FIFO structures |
+| Trees | hierarchical data as nested lists |
+
+Example: \`family(john, [mary, tom, alice]).\` is structured, nested data.
+
+## 3. Recursion in Prolog
+
+Prolog has no \`for\` or \`while\` loops. Repetition is expressed by **recursion**: a predicate calls itself on a smaller copy of the same problem.
+
+### Principles of recursion
+
+1. **Base case** — says when recursion stops (for example the empty list). Without it, infinite recursion occurs.
+2. **Recursive step** — breaks the problem into smaller parts and calls the predicate on them.
+
+    % Sum of elements in a list
+    sum([], 0).
+    sum([H|T], S) :- sum(T, S1), S is H + S1.
+
+### Recursive data processing
+
+    % Counting elements
+    count([], 0).
+    count([_|T], N) :- count(T, N1), N is N1 + 1.
+
+    % Reversing a list
+    reverse([], []).
+    reverse([H|T], R) :- reverse(T, RT), append(RT, [H], R).
+
+    % Finding the maximum
+    max([X], X).
+    max([H|T], M) :- max(T, M1), (H > M1 -> M = H ; M = M1).
+
+### Tail recursion and efficiency
+
+A predicate is **tail-recursive** when the recursive call is the last operation in the clause. Prolog can optimize it to run in constant stack space. An **accumulator** carries the intermediate result, and the base case returns it:
+
+    % Tail-recursive factorial with accumulator
+    factorial(N, F) :- fact_acc(N, 1, F).
+    fact_acc(0, A, A).
+    fact_acc(N, A, F) :-
+        N > 0,
+        A1 is A * N,
+        N1 is N - 1,
+        fact_acc(N1, A1, F).
+
+### Advanced list manipulation
+
+    % Filtering even numbers
+    even_numbers([], []).
+    even_numbers([H|T], [H|R]) :- 0 is H mod 2, even_numbers(T, R).
+    even_numbers([_|T], R) :- even_numbers(T, R).
+
+    % Mapping: apply a transformation to all elements
+    square_list([], []).
+    square_list([H|T], [S|R]) :- S is H * H, square_list(T, R).
+
+    % Sorting using insertion sort
+    insert(X, [Y|T], [Y|R]) :- X > Y, insert(X, T, R).
+    insert(X, L, [X|L]).
+    sort_list([], []).
+    sort_list([H|T], R) :- sort_list(T, S), insert(H, S, R).
+
+Lists plus recursion form a powerful declarative toolbox for filtering, mapping and sorting.
+
+## 4. Input and output in Prolog
+
+Prolog is declarative at heart, but practical programs must interact with users and the outside world.
+
+### Basic output
+
+| Predicate | Purpose |
+|---|---|
+| \`write(Term)\` | prints a term without extra formatting |
+| \`writeln(Term)\` | prints a term followed by a newline |
+| \`nl\` | prints a newline |
+| \`tab(N)\` | inserts N spaces |
+
+    display_list([]).
+    display_list([H|T]) :- write(H), tab(1), display_list(T).
+
+### Reading input
+
+- \`read(X)\` — reads a Prolog term from standard input.
+- \`readln(L)\` or \`read_line_to_codes/2\` — line-based input.
+
+    ask_name :-
+        write('Enter your name: '),
+        read(Name),
+        write('Hello, '), write(Name), nl.
+
+Combining I/O with recursion supports interactive programs such as small expert systems or chat interfaces.
+
+## 5. File handling
+
+Prolog supports file I/O with these built-in predicates:
+
+| Predicate | Purpose |
+|---|---|
+| \`open(File, Mode, Stream)\` | opens a file (\`read\` or \`write\`) and returns a stream handle |
+| \`read(Stream, Term)\` | reads a term from a stream |
+| \`write(Stream, Term)\` | writes a term to a stream |
+| \`close(Stream)\` | closes the stream |
+
+    save_data(File, Data) :-
+        open(File, write, Stream),
+        write(Stream, Data), nl(Stream),
+        close(Stream).
+
+File handling provides **persistent data**: logs, databases and inference systems can survive after memory is released.
+
+## 6. Combining lists, recursion and I/O
+
+    input_numbers(List) :-
+        write('Enter a number (or stop to finish): '),
+        read(X),
+        (X = stop -> List = []
+        ; input_numbers(Rest), List = [X|Rest]).
+
+    sum([], 0).
+    sum([H|T], S) :- sum(T, S1), S is H + S1.
+
+    run :-
+        input_numbers(L),
+        sum(L, S),
+        write('The sum is: '), write(S), nl.
+
+This integrates data handling, logic and control in one program.
+
+## 7. Common errors and debugging
+
+| Common error | Result / fix |
+|---|---|
+| Missing base cases | infinite recursion; always define the stopping case |
+| Incorrect unification | unexpected bindings; check argument order |
+| Arithmetic confusion | forgetting \`is/2\` for evaluation |
+| Improper variable use | wrong reuse of variables across recursive calls |
+
+Use \`trace/0\` and the debugger to inspect goal calls and backtracking. I/O operations are **imperative** (side effects), not declarative.
+
+## 8. Exam traps
+
+- \`[H|T] = [a,b,c]\` gives \`H = a\`, \`T = [b,c]\` — the tail is a list, not the last element.
+- \`[]\` is the base case for list recursion; omitting it causes infinite recursion.
+- Use \`is/2\` for arithmetic, not \`=\` (which unifies with a term).
+- The recursive call must move toward the base case; calling before consuming any input can loop.
+- \`write/1\`, \`nl/0\` and \`read/1\` have side effects and are imperative, unlike pure logical clauses.
+- \`append([], L, L)\` is the base case; \`append([H|T], L2, [H|R])\` builds the output head.`,
+      keyTerms: [
+        { term: "List", definition: "An ordered collection written between square brackets, e.g. [apple, banana, cherry]; [] is the empty list." },
+        { term: "Head", definition: "The first element of a list, matched by H in [H|T]." },
+        { term: "Tail", definition: "The list that remains after removing the head; it is itself a list." },
+        { term: "Base case", definition: "The clause that stops recursion, usually for the empty list []." },
+        { term: "Recursive step", definition: "The clause that calls the predicate on a smaller copy of the problem." },
+        { term: "Tail recursion", definition: "A recursive clause whose recursive call is its last operation, optimizable to constant stack space." },
+        { term: "Accumulator", definition: "An extra argument that carries intermediate results in a tail-recursive computation." },
+        { term: "write/1, nl/0, tab/1", definition: "Basic output predicates: print a term, a newline, or N spaces." },
+        { term: "read/1", definition: "Reads a Prolog term from standard input." },
+        { term: "Stream", definition: "A handle returned by open/3 and used by read/2, write/2 and close/1 for file I/O." },
+      ],
+      hintsAr: [
+        { title: "Head و Tail", body: "في [H|T] الـ H هو أول عنصر، والـ T هو باقي القائمة (لستة، مش آخر عنصر). الـ [] هي القائمة الفاضية والـ base case." },
+        { title: "member و append", body: "member/2 تدور على عنصر جوه القائمة، وappend/3 بتدمج قائمتين. التنين بيستخدموا recursion مع [] كـ base case." },
+        { title: "Tail recursion", body: "لو الـ recursive call هي آخر حاجة في الـ clause، Prolog يقدر يشغلها في constant stack space. الـ accumulator بيحمل الناتج الوسيط." },
+        { title: "I/O و Files", body: "write/1 وnl/0 وtab/1 للطباعة، وread/1 للقراءة. الملفات: open/3 → read/2 أو write/2 → close/1. عمليات I/O لها side effects فهي imperative مش declarative." },
+      ],
+      questions: [
+        {
+          id: 'lp-c4-q1',
+          type: 'mcq',
+          prompt: "In [H|T], what does T represent?",
+          options: ["The last element", "The remaining list after the first element", "The first element", "The empty list"],
+          answer: 1,
+          explanation: "T is the tail: the list containing every element except the head.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q2',
+          type: 'mcq',
+          prompt: "Which built-in predicate concatenates two lists?",
+          options: ["member/2", "append/3", "length/2", "reverse/2"],
+          answer: 1,
+          explanation: "append(A, B, C) succeeds when C is the concatenation of lists A and B.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q3',
+          type: 'mcq',
+          prompt: "What is the result of ?- reverse([1,2,3], R).?",
+          options: ["R = [1,2,3]", "R = [3,2,1]", "R = [1,3,2]", "false"],
+          answer: 1,
+          explanation: "reverse/2 produces the elements in reverse order.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q4',
+          type: 'mcq',
+          prompt: "Which sequence correctly opens a file, writes a term and closes it?",
+          options: ["open/3 → write/2 → close/1", "read/1 → open/3 → close/1", "write/1 → nl/0 → read/1", "assert/1 → retract/1 → close/1"],
+          answer: 0,
+          explanation: "open(File, write, Stream) returns a stream, write(Stream, Term) writes to it, and close(Stream) closes it.",
+          difficulty: 'medium',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q5',
+          type: 'tf',
+          prompt: "write/1 and read/1 are pure declarative predicates with no side effects.",
+          options: ["True", "False"],
+          answer: 1,
+          explanation: "I/O predicates have side effects and are imperative, not declarative.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q6',
+          type: 'tf',
+          prompt: "In tail recursion the recursive call is the last operation, so Prolog can reuse stack space.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "A tail-recursive clause can run in constant stack space.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q7',
+          type: 'tf',
+          prompt: "The tail of [a,b,c] is c.",
+          options: ["True", "False"],
+          answer: 1,
+          explanation: "The tail is the list [b,c], not the last element c.",
+          difficulty: 'easy',
+          source: 'Chapter 4',
+        },
+        {
+          id: 'lp-c4-q8',
+          type: 'tf',
+          prompt: "An accumulator carries intermediate results and helps avoid large intermediate structures.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "Accumulators pass results forward and are typically used with tail recursion.",
+          difficulty: 'medium',
+          source: 'Chapter 4',
+        },
+      ],
+      flashcards: [
+        { id: 'lp-c4-f1', front: "How is a list written?", back: "Between square brackets: [a, b, c]; the empty list is []." },
+        { id: 'lp-c4-f2', front: "What is [H|T]?", back: "H is the head (first element); T is the tail (the remaining list)." },
+        { id: 'lp-c4-f3', front: "Tail of [x,y,z]?", back: "[y,z] — a list, not the last element z." },
+        { id: 'lp-c4-f4', front: "Base case of list recursion?", back: "The clause handling [] (empty list)." },
+        { id: 'lp-c4-f5', front: "What does member(X, L) mean?", back: "X occurs as an element of list L." },
+        { id: 'lp-c4-f6', front: "What does append/3 do?", back: "Concatenates two lists: append([1,2],[3,4],X) gives X = [1,2,3,4]." },
+        { id: 'lp-c4-f7', front: "What does length/2 do?", back: "Unifies the second argument with the number of elements in the list." },
+        { id: 'lp-c4-f8', front: "What is tail recursion?", back: "The recursive call is the last operation in the clause, allowing constant stack space." },
+        { id: 'lp-c4-f9', front: "Purpose of an accumulator?", back: "Carry intermediate results forward in a tail-recursive computation." },
+        { id: 'lp-c4-f10', front: "How do you open, use and close a file?", back: "open(File, Mode, Stream), then read/2 or write/2, then close(Stream)." },
+      ],
+    },
+
+    /* ============================================================
+       CHAPTER 5 — Arithmetic, Control Structures, and Data Handling in Prolog
+       ============================================================ */
+    {
+      id: 'c5',
+      number: 5,
+      title: "Arithmetic, Control Structures, and Data Handling in Prolog",
+      subtitle: "is/2, numeric comparisons, if-then-else, negation, cut, dynamic database and trees",
+      summary: `# Arithmetic, Control Structures, and Data Handling in Prolog
+
+## 1. Logic and control
+
+Prolog is declarative in meaning, but practical programs also need **numeric computation**, **control of execution** and **structured data management**. The language exposes these through built-in predicates, operators and conditional constructs, so you combine logical inference with algorithmic computation.
+
+## 2. Arithmetic in Prolog
+
+Prolog supports **integers** and **real (floating-point)** numbers, but arithmetic expressions are not evaluated automatically. You must force evaluation with the **\`is/2\`** operator.
+
+    X is 3 + 4.        % X = 7   (arithmetic evaluation)
+    X = 3 + 4.         % X = 3 + 4   (term +(3,4), NOT 7) -- structural unification
+
+> **Exam trap:** \`=\` performs structural **unification** only; \`is\` performs **arithmetic evaluation**.
+
+| Operation | Symbol | Example | Result |
+|---|---|---|---|
+| Addition | \`+\` | \`X is 2 + 3.\` | \`X = 5\` |
+| Subtraction | \`-\` | \`X is 7 - 4.\` | \`X = 3\` |
+| Multiplication | \`*\` | \`X is 6 * 5.\` | \`X = 30\` |
+| Division | \`/\` | \`X is 10 / 4.\` | \`X = 2.5\` |
+| Integer division | \`//\` | \`X is 10 // 4.\` | \`X = 2\` |
+| Modulus | \`mod\` | \`X is 10 mod 4.\` | \`X = 2\` |
+| Power | \`**\` | \`X is 2 ** 3.\` | \`X = 8\` |
+
+| Comparison | Meaning | Note |
+|---|---|---|
+| \`=:=\` | equal numerically | evaluates both sides; does not unify |
+| \`=\\=\` | not equal numerically | opposite of \`=:=\` |
+| \`<\`, \`>\`, \`=<\`, \`>=\` | numeric comparisons | less-than-or-equal is written \`=<\`, not \`<=\` |
+
+    ?- X is 10 / 2, X > 3.
+    X = 5.
+
+### Arithmetic in recursive predicates
+
+    % Factorial
+    fact(0, 1).
+    fact(N, F) :-
+        N > 0,
+        N1 is N - 1,
+        fact(N1, F1),
+        F is N * F1.
+
+The base case stops recursion at \`N = 0\` (\`0! = 1\`); the recursive step computes smaller factorials and multiplies. The definition is declarative, while \`is\` forces procedural evaluation.
+
+### Accumulator-based computations
+
+    % Sum of a list using an accumulator
+    sum_list(L, S) :- sum_acc(L, 0, S).
+    sum_acc([], A, A).
+    sum_acc([H|T], A, S) :-
+        A1 is A + H,
+        sum_acc(T, A1, S).
+
+An **accumulator** passes intermediate results forward and is typically used with **tail recursion**, allowing Prolog to run in constant stack space — important for large data.
+
+## 3. Control structures
+
+### Conditional control — if-then-else
+
+    max(X, Y, M) :-
+        (X >= Y -> M = X ; M = Y).
+
+\`Condition -> Then ; Else\`: if \`Condition\` succeeds, Prolog executes \`ThenPart\`; otherwise it executes \`ElsePart\`. It commits to the chosen branch, preventing unnecessary backtracking and improving clarity and efficiency. **Exam trap:** \`->\` separates the condition from the *then* branch, while \`;\` separates the *then* branch from the *else* branch.
+
+### Conjunction and disjunction
+
+| Connector | Meaning | Example |
+|---|---|---|
+| \`,\` (conjunction) | AND — all subgoals must succeed | \`good_student(X) :- hardworking(X), attends_class(X).\` |
+| \`;\` (disjunction) | OR — at least one subgoal succeeds | \`weekend(today) :- saturday(today) ; sunday(today).\` |
+
+The interpreter tries conjunction goals in sequence and disjunction alternatives one by one, backtracking when needed.
+
+### Negation as failure
+
+Prolog's negation is **negation as failure**, written \`\\+ Goal\`. It succeeds when Prolog **cannot prove** \`Goal\`, relying on the **Closed-World Assumption**: anything not known to be true is considered false.
+
+    not_rich(X) :- \\+ rich(X).
+
+This is not classical logical negation. It is **non-monotonic** (adding facts can change the result) and must be used carefully with uninstantiated variables (ambiguous results).
+
+### The cut operator (!) and control pruning
+
+The cut \`!\` commits to choices made so far and prevents backtracking past that point:
+
+    grade(Mark, pass) :- Mark >= 50, !.
+    grade(_, fail).
+
+When \`Mark >= 50\` succeeds, the cut prevents Prolog from trying the second clause. **Green cuts** improve efficiency without changing the logical meaning; **red cuts** change the logical meaning and must be used carefully.
+
+### The fail predicate
+
+\`fail/0\` always fails intentionally. It is used to force backtracking and generate all solutions — a **failure-driven loop**:
+
+    print_all :-
+        fact(X),
+        write(X), nl,
+        fail.
+    print_all.
+
+The first clause prints every \`fact(X)\` via backtracking; the second clause quietly succeeds to end the loop.
+
+## 4. Data handling and structures
+
+### Compound terms
+
+Compound terms represent objects, records and trees in symbolic form:
+
+    person(name(john, smith), age(30), address(Cairo)).
+
+### Lists and trees
+
+Lists are the most common data structure, while **trees** provide hierarchical representation for AI reasoning, parsing and symbolic computation:
+
+    % Binary tree inorder traversal
+    inorder(nil, []).
+    inorder(tree(L, X, R), List) :-
+        inorder(L, LL),
+        inorder(R, RL),
+        append(LL, [X|RL], List).
+
+### Dynamic data management
+
+| Predicate | Purpose |
+|---|---|
+| \`assert(Fact)\` | add a new fact or rule to the database |
+| \`retract(Fact)\` | remove a matching fact or rule |
+| \`retractall(Predicate)\` | remove all matching clauses |
+
+    ?- assert(parent(john, mary)).
+    ?- retract(parent(john, mary)).
+
+These commands let a program update its knowledge base at **runtime** — fundamental for expert systems and adaptive systems.
+
+### File I/O and persistence
+
+    % Save all facts to a file
+    save_facts(File) :-
+        open(File, write, Stream),
+        fact(X),
+        write(Stream, X), nl(Stream),
+        fail.
+    save_facts(File) :-
+        close(File).
+
+This iterates over every \`fact\` with backtracking and writes it to a file, illustrating **persistent data** after memory is released.
+
+## 5. Practical examples and common mistakes
+
+| Example | Role |
+|---|---|
+| Grading system | rule-based evaluation with conditional control and cut |
+| Recursive search | \`member/2\` traversal using unification and recursion |
+| Knowledge-base update | dynamic modification with \`retract\` and \`assert\` |
+| Interactive menu | choice handling that combines recursion, I/O and control |
+
+    % Interactive menu
+    menu :-
+        write('1. Add Fact'), nl,
+        write('2. Show Facts'), nl,
+        write('3. Exit'), nl,
+        read(Choice),
+        process(Choice).
+    process(1) :- write('Enter fact: '), read(F), assert(F), menu.
+    process(2) :- listing, menu.
+    process(3) :- write('Goodbye!'), nl.
+
+| Common mistake | Consequence |
+|---|---|
+| Using \`=\` instead of \`is\` for arithmetic | symbolic unification instead of numeric evaluation |
+| Missing cut when needed | extra results and unnecessary backtracking |
+| Missing base case | infinite recursion / non-termination |
+| Negation with uninstantiated variables | unexpected results from the CWA |
+| Forgetting to close file streams | I/O problems |
+
+## 6. Exam traps
+
+- \`X = 3 + 4\` binds the term \`3 + 4\`; \`X is 3 + 4\` binds \`7\`.
+- Numeric comparison operators (\`=:=\`, \`=\\=\`, \`<\`, \`=<\`) evaluate; \`=\` unifies.
+- \`=<\` means less than or equal — \`<=\` is not Prolog's operator.
+- \`(Cond -> Then ; Else)\` commits to one branch; \`,\` is AND and \`;\` is OR.
+- \`\\+ Goal\` is negation as failure based on the closed-world assumption.
+- \`assert/1\` adds clauses, \`retract/1\` removes a matching clause, \`retractall/1\` removes all matches; these changes are not undone by backtracking.
+- \`fail/0\` always fails and is used in failure-driven loops.`,
+      keyTerms: [
+        { term: "is/2", definition: "Evaluates the arithmetic expression on the right and unifies the result with the left side." },
+        { term: "=:= and =\\=", definition: "Numeric equality and inequality after evaluating both sides; they do not bind variables." },
+        { term: "if-then-else", definition: "The construct (Condition -> Then ; Else) that commits to one branch." },
+        { term: "Negation as failure", definition: "\\+ Goal succeeds when Goal cannot be proved, relying on the closed-world assumption." },
+        { term: "Cut (!)", definition: "Commits to choices made so far and prunes alternative branches; green cuts affect efficiency, red cuts affect meaning." },
+        { term: "fail/0", definition: "Always fails intentionally; used in failure-driven loops to force backtracking." },
+        { term: "Compound term", definition: "A functor with arguments, used to represent objects, records and trees." },
+        { term: "assert/1", definition: "Adds a fact or rule to the database at runtime." },
+        { term: "retract/1", definition: "Removes a matching fact or rule from the database." },
+        { term: "retractall/1", definition: "Removes every clause whose head matches the given predicate." },
+      ],
+      hintsAr: [
+        { title: "= ضد is", body: "X = 3 + 4 بتربط X بالـ term 3+4، إنما X is 3 + 4 بتحسب وتدّي 7. للمقارنة الرقمية استخدم =:= و=\\= و< و=< (مش <=)." },
+        { title: "if-then-else و cut", body: "(Condition -> Then ; Else) بتختار فرع واحد وتمنع backtracking. الـ cut ! بيلتزم بالاختيارات اللي حصلت؛ green cut للكفاءة بدون تغيير المعنى، وred cut بيغيّر المنطق." },
+        { title: "assert و retract", body: "assert/1 بتضيف fact أو rule، retract/1 بتحذف أول matching، retractall/1 بتحذف كل المطابق. التغييرات وقت التشغيل وما بترجعش بالـ backtracking." },
+        { title: "fail و compact terms", body: "fail/0 بتفشل عن قصد لإجبار backtracking (failure-driven loop). الـ compound terms زي person(name(john), age(30)) بتمثّل السجلات، والـ trees بتتمشى بالـ recursion زي inorder." },
+      ],
+      questions: [
+        {
+          id: 'lp-c5-q1',
+          type: 'mcq',
+          prompt: "Which goal succeeds when executed as ?- 7 =:= 3 + 4.?",
+          options: ["7 = 3 + 4", "7 == 3 + 4", "7 =:= 3 + 4", "7 < 3 + 4"],
+          answer: 2,
+          explanation: "=:= evaluates both sides and compares the numeric values (7 = 7). == compares terms structurally without evaluation, so 7 == 3 + 4 fails.",
+          difficulty: 'medium',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q2',
+          type: 'mcq',
+          prompt: "Which operator evaluates an arithmetic expression and unifies the result?",
+          options: ["=", "==", "is", "=:="],
+          answer: 2,
+          explanation: "is/2 evaluates the right-hand expression and unifies the value with the left side.",
+          difficulty: 'easy',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q3',
+          type: 'mcq',
+          prompt: "What does the construct (Condition -> Then ; Else) do?",
+          options: ["Tries Then and Else as independent clauses", "If Condition succeeds, executes Then; otherwise executes Else, committing to that branch", "Defines a recursive rule", "Unifies Condition with Then and Else"],
+          answer: 1,
+          explanation: "-> introduces the then-branch and ; separates it from the else-branch; Prolog commits to the chosen branch.",
+          difficulty: 'medium',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q4',
+          type: 'mcq',
+          prompt: "Which predicate removes all matching clauses from the database?",
+          options: ["assert/1", "retract/1", "retractall/1", "listing/0"],
+          answer: 2,
+          explanation: "retractall/1 removes every clause matching the given head, while retract/1 removes only a matching clause.",
+          difficulty: 'medium',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q5',
+          type: 'tf',
+          prompt: "\\+ Goal succeeds when Goal cannot be proved.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "That is negation as failure, based on the closed-world assumption.",
+          difficulty: 'easy',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q6',
+          type: 'tf',
+          prompt: "In Prolog, =< means \"less than or equal\".",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "Prolog writes less-than-or-equal as =< (not <=).",
+          difficulty: 'easy',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q7',
+          type: 'tf',
+          prompt: "Inorder traversal of a binary tree visits the left subtree, then the node, then the right subtree.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "That is the standard inorder order.",
+          difficulty: 'medium',
+          source: 'Chapter 5',
+        },
+        {
+          id: 'lp-c5-q8',
+          type: 'tf',
+          prompt: "assert/1 and retract/1 change the knowledge base at runtime.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "They dynamically add and remove clauses while the program runs.",
+          difficulty: 'easy',
+          source: 'Chapter 5',
+        },
+      ],
+      flashcards: [
+        { id: 'lp-c5-f1', front: "Difference between = and is?", back: "= unifies with a term; is evaluates arithmetic: X = 3+4 gives the term, X is 3+4 gives 7." },
+        { id: 'lp-c5-f2', front: "Prolog operator for \"less than or equal\"?", back: "=< (not <=)." },
+        { id: 'lp-c5-f3', front: "What does (Cond -> Then ; Else) do?", back: "If Cond succeeds, execute Then; otherwise execute Else; commits to the chosen branch." },
+        { id: 'lp-c5-f4', front: "Comma and semicolon?", back: "Comma (,) is AND; semicolon (;) is OR." },
+        { id: 'lp-c5-f5', front: "What is negation as failure?", back: "\\+ Goal succeeds if Goal cannot be proved; based on the closed-world assumption." },
+        { id: 'lp-c5-f6', front: "Green cut vs red cut?", back: "Green cut only improves efficiency; red cut changes the logical meaning of the program." },
+        { id: 'lp-c5-f7', front: "Purpose of fail/0?", back: "Always fails, forcing backtracking — used in failure-driven loops." },
+        { id: 'lp-c5-f8', front: "What does retractall/1 do?", back: "Removes all clauses matching the given predicate/head." },
+        { id: 'lp-c5-f9', front: "What is an accumulator used for?", back: "Carrying intermediate results in tail-recursive computations." },
+        { id: 'lp-c5-f10', front: "How is a binary tree traversed inorder?", back: "Traverse left subtree, visit node, traverse right subtree, appending results with append/3." },
+      ],
+    },
+
+    /* ============================================================
+       CHAPTER 6 — Knowledge Representation, Expert Systems, and Applications of Logic Programming
+       ============================================================ */
+    {
+      id: 'c6',
+      number: 6,
+      title: "Knowledge Representation, Expert Systems, and Applications of Logic Programming",
+      subtitle: "Facts and rules as knowledge, semantic networks, frames, chaining, expert systems, DCGs and AI",
+      summary: `# Knowledge Representation, Expert Systems, and Applications of Logic Programming
+
+## 1. Knowledge representation in Prolog
+
+**Knowledge Representation (KR)** is the way real-world information is encoded so that a computer can reason about it. In Prolog, knowledge is expressed as **facts**, **rules** and **relationships**, allowing the system to infer properties of entities and classes.
+
+    bird(sparrow).
+    bird(eagle).
+    penguin(polly).
+    flies(X) :- bird(X), \\+ penguin(X).
+
+Prolog derives that \`sparrow\` and \`eagle\` fly, while \`polly\` does not. The knowledge is stored **declaratively**, without procedural code.
+
+## 2. Knowledge structures
+
+| Structure | Idea in Prolog |
+|---|---|
+| **Semantic networks** | a graph of concepts (nodes) and relations (edges) such as \`is-a\` and \`part-of\`; inference follows the hierarchy (inheritance) |
+| **Frames** | structured templates describing objects and their attributes |
+| **Production rules** | \`if–then\` rules controlling expert systems |
+
+    isa(canary, bird).
+    isa(bird, animal).
+    color(canary, yellow).
+
+    frame(car, [type:vehicle, wheels:4, engine:yes]).
+
+    diagnosis(flu) :- symptom(fever), symptom(cough).
+
+## 3. Reasoning mechanisms
+
+| Mechanism | Starts from | How it works | Typical use |
+|---|---|---|---|
+| **Backward chaining** | the goal (query) | searches facts/rules to prove it | Prolog's standard mechanism; goal-driven; query answering and diagnosis |
+| **Forward chaining** | known facts | applies rules to derive new facts | data-driven; automatic knowledge expansion |
+
+Inference in Prolog uses **unification** and **resolution**:
+
+1. Select a goal.
+2. Find a clause whose head unifies with it.
+3. Replace the goal with the clause body's subgoals.
+4. Repeat until all subgoals are solved or failure occurs.
+
+This is **logical deduction** turned into executable computation.
+
+### Dealing with uncertainty
+
+Classical logic is binary (\`true\`/\`false\`), but real-world knowledge is uncertain. Prolog can approximate uncertainty with:
+
+- meta-predicates such as \`maybe/1\` and **confidence factors**;
+- probabilistic extensions such as **ProbLog**;
+- fuzzy logic systems such as **fuzzy-Prolog**.
+
+    risk(high, fever, 0.8).
+
+These representations allow approximate reasoning instead of exact binary proof.
+
+## 4. Expert systems
+
+An **expert system** mimics human decision-making in a narrow domain. Its components are:
+
+| Component | Role |
+|---|---|
+| **Knowledge base** | facts and rules describing the domain |
+| **Inference engine** | applies rules to derive conclusions |
+| **User interface** | communicates queries and explanations |
+
+In Prolog the knowledge base is the program itself, and the built-in inference mechanism acts as the inference engine.
+
+### Medical diagnosis example
+
+    symptom(john, fever).
+    symptom(john, cough).
+    disease(john, flu) :-
+        symptom(john, fever),
+        symptom(john, cough).
+
+    ?- disease(john, What).
+    What = flu.
+
+The same rule-based pattern extends to finance, maintenance and legal reasoning.
+
+### Knowledge acquisition and explanation
+
+Dynamic updates through \`assert/1\` and \`retract/1\` let expert systems **learn** new rules at runtime. Predicates such as \`trace/0\` and user-defined \`why/how\` predicates provide **explanation facilities**:
+
+    why(Goal) :-
+        write('Because the system tries to prove '), write(Goal), nl.
+
+Prolog can justify conclusions, unlike black-box algorithms.
+
+## 5. Applications of logic programming
+
+| Area | Use |
+|---|---|
+| **Artificial intelligence** | theorem proving, planning, games, knowledge-based reasoning |
+| **Natural-language processing** | **Definite Clause Grammars (DCGs)** describe grammar rules for parsing and generation |
+| **Databases** | deductive databases and recursive queries |
+| **Decision support** | medical diagnosis, fault detection, financial risk analysis, legal reasoning, tutoring |
+| **Robotics** | world models, planning and intelligent agents |
+
+    sentence --> noun_phrase, verb_phrase.
+    noun_phrase --> determiner, noun.
+    verb_phrase --> verb, noun_phrase.
+
+    ancestor(X, Y) :- parent(X, Y).
+    ancestor(X, Y) :- parent(X, Z), ancestor(Z, Y).
+
+    move(Block, From, To) :-
+        clear(Block),
+        clear(To),
+        on(Block, From),
+        retract(on(Block, From)),
+        assert(on(Block, To)).
+
+Prolog's logical transparency and explainability are valuable in all these domains.
+
+## 6. Advantages and challenges
+
+| Advantages | Challenges |
+|---|---|
+| declarative clarity — facts and rules mirror human thinking | backtracking may be slow on very large databases |
+| flexibility — the knowledge base grows without redesigning code | scalability requires modular architectures |
+| transparency — proof steps are easy to follow | uncertainty needs probabilistic extensions |
+| strong AI integration for symbolic problem solving | rule bases must be curated to avoid contradictions |
+
+Research in constraint logic programming and probabilistic Prolog continues to address these challenges.
+
+## 7. Exam traps
+
+- **KR** in Prolog = facts + rules; the goal is encoding the world for reasoning.
+- \`bird(sparrow).\` means *sparrow is an instance of bird* — it is a **fact**, not a rule.
+- A **semantic network** is concepts plus relations; a **frame** is a structured template with attributes.
+- \`flies(X) :- bird(X), \\+ penguin(X).\` reads: *X flies if X is a bird and not a penguin*.
+- **Backward chaining** is goal-driven; **forward chaining** is data-driven.
+- Prolog's main mechanism is backward chaining with unification.
+- In an expert system, the knowledge base stores facts and rules; the inference engine derives conclusions.
+- \`assert/1\` adds facts dynamically; explanation facilities justify conclusions.
+- DCGs are used for natural-language processing; \`-->\` is the DCG rule symbol.`,
+      keyTerms: [
+        { term: "Knowledge representation", definition: "Encoding real-world information as facts, rules and relationships so a computer can reason with it." },
+        { term: "Semantic network", definition: "A graph of concepts (nodes) connected by relations such as is-a and part-of." },
+        { term: "Frame", definition: "A structured template describing an object and its attributes." },
+        { term: "Production rule", definition: "An if–then rule used to represent knowledge in expert systems." },
+        { term: "Backward chaining", definition: "Goal-driven reasoning: start from the query and search for a proof." },
+        { term: "Forward chaining", definition: "Data-driven reasoning: start from known facts and apply rules to derive new facts." },
+        { term: "Expert system", definition: "A system that mimics expert decision-making using a knowledge base and an inference engine." },
+        { term: "Inference engine", definition: "The component that applies rules to derive conclusions." },
+        { term: "Explanation facility", definition: "The component that justifies conclusions (why/how)." },
+        { term: "DCG", definition: "Definite Clause Grammar: Prolog syntax for grammar rules used in natural-language processing." },
+      ],
+      hintsAr: [
+        { title: "KR = facts + rules", body: "تمثيل المعرفة في Prolog معناه facts وrules بتمثّل العالم. bird(sparrow). fact معناها sparrow instance of bird، مش rule." },
+        { title: "Semantic networks و Frames", body: "الـ semantic network مفاهيم (nodes) وعلاقات (edges) زي is-a؛ والـ frame قالب منظم للكائن وخصائصه (attributes)." },
+        { title: "Backward ضد Forward", body: "Backward chaining = goal-driven وتبدأ من السؤال (Prolog بتستخدمها مع unification). Forward chaining = data-driven وتبدأ من الـ facts لتوليد facts جديدة." },
+        { title: "Expert systems", body: "المكونات: Knowledge base (facts + rules) + Inference engine + User interface. assert/1 بيضيف facts وقت التشغيل، وexplanation facility بتبرّر النتايج. DCGs للـ NLP." },
+      ],
+      questions: [
+        {
+          id: 'lp-c6-q1',
+          type: 'mcq',
+          prompt: "A semantic network represents knowledge as:",
+          options: ["A sequence of commands", "Concepts (nodes) connected by relations (edges)", "A sorted array", "A single compound term"],
+          answer: 1,
+          explanation: "Semantic networks are graphs of concepts and relations such as is-a and part-of.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q2',
+          type: 'mcq',
+          prompt: "In rule-based knowledge representation, an if–then rule is called a:",
+          options: ["Production rule", "Semantic edge", "Frame slot", "Query goal"],
+          answer: 0,
+          explanation: "Production rules are if–then rules used to represent knowledge and control reasoning in expert systems.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q3',
+          type: 'mcq',
+          prompt: "Which chaining strategy starts from the goal or query?",
+          options: ["Forward chaining", "Backward chaining", "Production chaining", "Data chaining"],
+          answer: 1,
+          explanation: "Backward chaining is goal-driven and works backward from the query; Prolog uses it.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q4',
+          type: 'mcq',
+          prompt: "In an expert system, which component applies rules to derive conclusions?",
+          options: ["Knowledge base", "Inference engine", "User interface", "File store"],
+          answer: 1,
+          explanation: "The inference engine applies rules to the facts to derive conclusions.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q5',
+          type: 'tf',
+          prompt: "assert/1 allows an expert system to add facts dynamically at runtime.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "assert/1 adds facts or rules to the database while the program runs.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q6',
+          type: 'tf',
+          prompt: "Forward chaining is data-driven reasoning.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "Forward chaining starts from known facts and derives new facts.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q7',
+          type: 'tf',
+          prompt: "DCGs are used for natural-language parsing and generation.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "Definite Clause Grammars describe grammar rules for NLP.",
+          difficulty: 'easy',
+          source: 'Chapter 6',
+        },
+        {
+          id: 'lp-c6-q8',
+          type: 'tf',
+          prompt: "Prolog expert systems are less explainable than black-box algorithms because their rules are hidden.",
+          options: ["True", "False"],
+          answer: 1,
+          explanation: "Prolog rules are explicit and transparent, supporting explanation facilities such as why/how.",
+          difficulty: 'medium',
+          source: 'Chapter 6',
+        },
+      ],
+      flashcards: [
+        { id: 'lp-c6-f1', front: "How is knowledge represented in Prolog?", back: "As facts, rules and relationships." },
+        { id: 'lp-c6-f2', front: "Semantic network?", back: "A graph of concepts (nodes) and relations (edges) such as is-a and part-of." },
+        { id: 'lp-c6-f3', front: "What is a frame?", back: "A structured template of an object and its attributes." },
+        { id: 'lp-c6-f4', front: "Backward chaining?", back: "Goal-driven reasoning from the query to facts; Prolog uses it with unification." },
+        { id: 'lp-c6-f5', front: "Forward chaining?", back: "Data-driven reasoning from known facts to new facts by applying rules." },
+        { id: 'lp-c6-f6', front: "Expert system components?", back: "Knowledge base, inference engine and user interface." },
+        { id: 'lp-c6-f7', front: "What does assert/1 let an expert system do?", back: "Add new facts or rules dynamically at runtime." },
+        { id: 'lp-c6-f8', front: "Purpose of explanation facility?", back: "Justify conclusions (e.g. why/how questions)." },
+        { id: 'lp-c6-f9', front: "What are DCGs used for?", back: "Natural-language parsing and generation." },
+        { id: 'lp-c6-f10', front: "What is inference?", back: "Deriving new facts or conclusions from existing knowledge." },
+      ],
+    },
+
+    /* ============================================================
+       CHAPTER 7 — Advanced Features and Applications of Logic Programming
+       ============================================================ */
+    {
+      id: 'c7',
+      number: 7,
+      title: "Applications and Advanced Features of Logic Programming",
+      subtitle: "CLP, meta-programming, knowledge engineering, DCGs, deductive databases, paradigm integration and research trends",
+      summary: `# Applications and Advanced Features of Logic Programming
+
+## 1. Introduction: extensibility and practicality
+
+Modern logic programming is not limited to symbolic inference or academic puzzles. Its declarative foundation (\`facts + rules + inference\`) extends to **constraint solving**, **meta-programming**, **web intelligence**, **databases**, **NLP**, **robotics** and hybrid systems. Two ideas drive this chapter: **extensibility** — interacting with other paradigms such as procedural, functional and object-oriented programming — and **practicality** — serving as the inference core of industrial systems.
+
+## 2. Constraint Logic Programming (CLP)
+
+Ordinary Prolog relies on unification and backtracking, but problems with **arithmetic constraints**, scheduling or optimization can make exhaustive search inefficient. **Constraint Logic Programming (CLP)** combines logical inference with **constraint satisfaction**. Instead of binding a variable immediately, Prolog records constraints such as \`X #> 5\`, \`Y #< 10\`, \`X + Y #= 15\` and invokes a constraint solver to find consistent assignments.
+
+| Version | Domain | Example uses |
+|---|---|---|
+| **CLP(FD)** | finite domains (integer values) | scheduling, timetables |
+| **CLP(R)** | real numbers | optimization, geometry |
+| **CLP(B)** | Boolean values | hardware verification |
+
+    :- use_module(library(clpfd)).
+    schedule(X, Y) :-
+        X #< Y,
+        X #>= 1,
+        Y #=< 5,
+        label([X, Y]).
+
+\`#<\`, \`#>=\` and \`#=<\` are **constraint operators**, not ordinary comparison. \`label/1\` enumerates valid solutions. The main advantage of CLP is **reduced search space through constraint propagation**; it enables declarative modelling of numeric and combinatorial problems, resource allocation, circuit design and route planning.
+
+## 3. Meta-programming and self-interpretation
+
+**Meta-programming** means writing programs that **reason about** or manipulate other programs. Because Prolog code is itself represented as terms and facts, programs can inspect, transform or generate rules.
+
+    clause_count(P, N) :-
+        findall(P, clause(P, _), L),
+        length(L, N).
+
+This meta-predicate counts the clauses defined for \`P\`. Applications include program analysis and debugging, automatic explanation systems (\`why/how\` answers), knowledge transformation and expert-system shells. A **meta-interpreter** can simulate Prolog's own execution model, illustrating the reflective nature of Prolog: it can perform inference about itself.
+
+## 4. Knowledge engineering and rule-based systems
+
+**Knowledge engineering** is the process of **capturing**, validating and managing expert knowledge from a domain. Typical components are:
+
+| Component | Role |
+|---|---|
+| Knowledge base | facts and rules, written declaratively |
+| Inference engine | a rule interpreter using backward or forward chaining |
+| Explanation and learning modules | justify conclusions and update knowledge |
+
+    fault(engine, overheat) :-
+        sensor(temp, high),
+        \\+ coolant_flow(normal).
+
+Advanced systems add certainty factors, temporal reasoning, or integration with databases and sensors.
+
+## 5. Natural-language processing with DCGs
+
+**Definite Clause Grammars (DCGs)** provide special syntax for grammar rules in Prolog. They define syntactic structures and are automatically translated into ordinary Prolog clauses with list arguments. DCGs parse or generate natural-language sentences:
+
+    sentence --> noun_phrase, verb_phrase.
+    noun_phrase --> determiner, noun.
+    determiner --> [the].
+    noun --> [cat].
+    verb_phrase --> verb, noun_phrase.
+    verb --> [chased].
+
+The query \`?- phrase(sentence, [the,cat,chased,the,mouse]).\` succeeds if the sentence matches the grammar. Because DCGs are **executable grammars**, they unify linguistic description with computation and are used in **parsing**, **translation systems**, **chatbots**, **question-answering agents**, semantic extraction and information retrieval.
+
+## 6. Logic programming and databases
+
+Logic programming is the foundation of **deductive databases**: data and inference rules coexist, rules act as **views**, and recursive queries that are impossible in ordinary SQL become natural.
+
+    ancestor(X, Y) :- parent(X, Y).
+    ancestor(X, Y) :- parent(X, Z), ancestor(Z, Y).
+
+Such rules support data reasoning, semantic querying and integration of knowledge across sources. **Datalog** is a simplified Prolog-like language for database reasoning; **OWL** (ontological web languages) evolved from these foundations.
+
+## 7. Integration with other paradigms
+
+| Technology | Contribution |
+|---|---|
+| **Logtalk** | object-oriented extensions for Prolog — encapsulation and inheritance |
+| **F-Prolog / λ-Prolog** | combine logical inference with functional abstraction |
+| **C / Python / Java interfaces** | performance, GUI interaction and integration with external systems |
+
+These hybrids allow modular, maintainable applications in which logic programming acts as an **inference component** inside larger systems such as intelligent assistants, web servers or simulation environments.
+
+## 8. AI, robotics and the Semantic Web
+
+In AI and robotics, logic programming provides symbolic reasoning for planning, perception reasoning (spatial relations such as \`left-of\` or \`inside\`), cognitive modeling (beliefs and intentions) and reactive systems.
+
+    goal(clean).
+    action(sweep) :- dirty.
+    action(stop) :- clean.
+
+The agent evaluates current facts and selects an appropriate action. On the **Semantic Web**, RDF and OWL ontologies use rule-based inference; tools such as the **SWI-Prolog Semantic Web Library** and **RDF store** make Prolog a reasoning backend for knowledge-based web applications.
+
+## 9. Limitations and research trends
+
+| Limitations | Explanation |
+|---|---|
+| Slower execution | compared with compiled imperative languages |
+| Large-scale data handling | no built-in support for massive data |
+| Uncertainty and probabilistic reasoning | requires extensions |
+| Debugging | large rule bases can be complex |
+
+| Research trend | Idea |
+|---|---|
+| **ProbLog** | adds probabilities to logic programming |
+| **Constraint Handling Rules (CHR)** | rule-based system for constraints |
+| **Neuro-symbolic AI** | combines neural networks with logical inference |
+| **Distributed / parallel Prolog** | scalability on multi-core and cloud environments |
+
+The main advantage of logic programming in modern systems remains **declarative reasoning and explainability** compared with black-box approaches.
+
+## 10. Exam traps
+
+- CLP combines logic programming with **constraint solving**; CLP(FD) handles **finite integer domains**.
+- The library command is \`:- use_module(library(clpfd)).\` and \`label/1\` enumerates solutions.
+- In DCG rules the connector is \`-->\`, not \`:-\`; DCGs are used for NLP.
+- **Meta-programming** treats code as data; \`findall/3\` collects all solutions.
+- **Logtalk** adds object-oriented features (encapsulation, inheritance) to Prolog.
+- **Datalog** is used for database reasoning; **RDF/OWL** support Semantic Web reasoning.
+- **ProbLog** handles reasoning under uncertainty; **neuro-symbolic AI** combines neural networks with symbolic logic.
+- Standard Prolog's main limitation in large systems is **slow execution and scalability**.`,
+      keyTerms: [
+        { term: "Constraint Logic Programming (CLP)", definition: "Combines logic programming with constraint satisfaction to prune the search space." },
+        { term: "CLP(FD)", definition: "Constraint logic programming over finite integer domains, used for scheduling and timetabling." },
+        { term: "label/1", definition: "Enumerates concrete values for constrained finite-domain variables." },
+        { term: "Meta-programming", definition: "Writing programs that reason about, generate or modify other programs." },
+        { term: "Meta-interpreter", definition: "A program that simulates Prolog's execution model; used for explanation and program analysis." },
+        { term: "Knowledge engineering", definition: "Capturing, validating and organizing expert knowledge into a rule-based system." },
+        { term: "Deductive database", definition: "A database whose rules and facts support logical inference and recursive queries." },
+        { term: "Datalog", definition: "A simplified Prolog-like language used for database reasoning." },
+        { term: "Logtalk", definition: "An object-oriented extension of Prolog adding encapsulation and inheritance." },
+        { term: "Neuro-symbolic AI", definition: "Combining neural networks with symbolic logical reasoning." },
+      ],
+      hintsAr: [
+        { title: "CLP(FD)", body: "CLP = constraint solving + logic programming؛ CLP(FD) للأعداد الصحيحة المحدودة. المكتبة :- use_module(library(clpfd)). والقيود #< و#>= و#=<، وlabel/1 بيعدّد الحلول." },
+        { title: "Meta-programming", body: "الكود في Prolog بيانات (terms). findall/3 وclause/2 وlength/2 بيستخدموا لتحليل البرامج، والـ meta-interpreter بيحاكي التشغيل. var/1 وnonvar/1 وcall/1 من meta-predicates." },
+        { title: "DCGs و Databases", body: "قواعد الـ DCG بتستخدم --> مش :-، وبتتحول تلقائيًا لـ clauses بمعاملات list. Datalog للاستدلال على قواعد البيانات، وRDF/OWL للـ Semantic Web." },
+        { title: "Integration و Trends", body: "Logtalk = object-oriented لـ Prolog؛ F-Prolog/λ-Prolog = functional. برامج C/Python/Java للـ performance والتكامل. ProbLog للاحتمالات، CHR للقيود، Neuro-symbolic AI، Distributed/Parallel Prolog." },
+      ],
+      questions: [
+        {
+          id: 'lp-c7-q1',
+          type: 'mcq',
+          prompt: "Which library module is loaded to use CLP(FD)?",
+          options: ["library(lists)", "library(clpfd)", "library(fd)", "library(apply)"],
+          answer: 1,
+          explanation: ":- use_module(library(clpfd)). loads finite-domain constraint programming.",
+          difficulty: 'easy',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q2',
+          type: 'mcq',
+          prompt: "What does label/1 do in CLP(FD)?",
+          options: ["Prints a variable", "Enumerates concrete values that satisfy the constraints", "Removes all constraints", "Closes a file stream"],
+          answer: 1,
+          explanation: "label/1 searches for and enumerates valid assignments for constrained variables.",
+          difficulty: 'medium',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q3',
+          type: 'mcq',
+          prompt: "Which language adds object-oriented features such as encapsulation and inheritance to Prolog?",
+          options: ["Datalog", "Logtalk", "CHR", "ProbLog"],
+          answer: 1,
+          explanation: "Logtalk is an object-oriented extension layer for Prolog.",
+          difficulty: 'medium',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q4',
+          type: 'mcq',
+          prompt: "Which built-in predicate checks whether a token list matches a DCG nonterminal?",
+          options: ["findall/3", "phrase/2", "clause/2", "length/2"],
+          answer: 1,
+          explanation: "phrase(Nonterminal, List) succeeds when List can be parsed by the grammar rule for Nonterminal.",
+          difficulty: 'medium',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q5',
+          type: 'tf',
+          prompt: "CLP(FD) handles constraints over finite integer domains.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "CLP(FD) is constraint logic programming over finite domains (integers).",
+          difficulty: 'easy',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q6',
+          type: 'tf',
+          prompt: "In Prolog, program code is data, which makes meta-programming natural.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "Terms can represent clauses and goals, enabling meta-predicates and meta-interpreters.",
+          difficulty: 'easy',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q7',
+          type: 'tf',
+          prompt: "DCG rules use :- as their main connector.",
+          options: ["True", "False"],
+          answer: 1,
+          explanation: "DCG rules use -->, e.g. sentence --> noun_phrase, verb_phrase.",
+          difficulty: 'easy',
+          source: 'Chapter 7',
+        },
+        {
+          id: 'lp-c7-q8',
+          type: 'tf',
+          prompt: "ProbLog extends Prolog for probabilistic reasoning under uncertainty.",
+          options: ["True", "False"],
+          answer: 0,
+          explanation: "ProbLog adds probabilities to logic programming for reasoning under uncertainty.",
+          difficulty: 'easy',
+          source: 'Chapter 7',
+        },
+      ],
+      flashcards: [
+        { id: 'lp-c7-f1', front: "What does CLP combine?", back: "Logic programming with constraint solving; constraints reduce the search space." },
+        { id: 'lp-c7-f2', front: "What does CLP(FD) handle?", back: "Finite integer domains (scheduling, timetables)." },
+        { id: 'lp-c7-f3', front: "How do you load CLP(FD)?", back: ":- use_module(library(clpfd))." },
+        { id: 'lp-c7-f4', front: "What does label/1 do?", back: "Enumerates valid concrete assignments for finite-domain variables." },
+        { id: 'lp-c7-f5', front: "What is meta-programming?", back: "Writing programs that treat other programs as data — inspecting, generating or modifying them." },
+        { id: 'lp-c7-f6', front: "What predicate counts clauses of P?", back: "clause_count(P, N) :- findall(P, clause(P, _), L), length(L, N)." },
+        { id: 'lp-c7-f7', front: "What is a meta-interpreter?", back: "A program that simulates Prolog's own execution model." },
+        { id: 'lp-c7-f8', front: "What does Logtalk add?", back: "Object-oriented extensions for Prolog: encapsulation and inheritance." },
+        { id: 'lp-c7-f9', front: "What is Datalog?", back: "A simplified Prolog-like language used for database reasoning." },
+        { id: 'lp-c7-f10', front: "What is ProbLog?", back: "A probabilistic extension of Prolog for reasoning under uncertainty." },
+      ],
+    },
   ],
   resources: [
     { label: 'Logic Programming — full question bank with answers', file: 'Logical Programming/Logic programming.pdf', kind: 'pdf' },
