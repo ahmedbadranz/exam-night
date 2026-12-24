@@ -4,7 +4,7 @@ const BASE = 'http://localhost:4173/#'
 const SUBJECTS = [
   { id: 'database', name: 'Database Systems', chapters: 4, questions: 116, cards: 40, first: 'c1' },
   { id: 'data-structure', name: 'Data Structures', chapters: 8, questions: 368, cards: 50, first: 'overview' },
-  { id: 'linear-algebra', name: 'Linear Algebra', chapters: 3, questions: 115, cards: 28, first: 'c1' },
+  { id: 'linear-algebra', name: 'Linear Algebra', chapters: 6, questions: 230, cards: 58, first: 'c1' },
   { id: 'logical-programming', name: 'Logical Programming', chapters: 7, questions: 479, cards: 66, first: 'c1' },
   { id: 'microprocessor', name: 'Microprocessor & Assembly', chapters: 4, questions: 147, cards: 33, first: 'c1' },
   { id: 'qa-ac', name: 'Quality Assurance & Control', chapters: 4, questions: 148, cards: 39, first: 'c1' },
@@ -94,9 +94,9 @@ for (const s of SUBJECTS) {
 await go('/')
 const totalQ = await page.evaluate(() => {
   const t = document.body.textContent ?? ''
-  return t.includes('1466')
+  return t.includes('1581')
 })
-check('home shows total questions 1466', totalQ)
+check('home shows total questions 1581', totalQ)
 
 await go('/progress')
 const progressHeadings = await page.$$eval('h1, h2', (els) => els.length)
