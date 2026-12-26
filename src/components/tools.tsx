@@ -356,42 +356,151 @@ export function TruthTool() {
 /* ============================================================
    Pomodoro
    ============================================================ */
+type PomodoroPreset = '25' | '50' | 'custom' | 'open'
+
+function parseMinutes(raw: string, fallback: number, min: number, max: number) {
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < min) return fallback
+  return Math.min(max, Math.floor(n))
+}
+
 export function PomodoroTool() {
   const { t } = useI18n()
+  const [preset, setPreset] = useState<PomodoroPreset>('25')
+  const [customFocus, setCustomFocus] = useState('30')
+  const [customBreak, setCustomBreak] = useState('5')
   const [mode, setMode] = useState<'focus' | 'break'>('focus')
   const [seconds, setSeconds] = useState(25 * 60)
   const [running, setRunning] = useState(false)
 
-  useEffect(() => {
-    if (!running) return
-    const id = window.setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
-    return () => window.clearInterval(id)
-  }, [running])
+  const customFocusMin = parseMinutes(customFocus, 30, 1, 300)
+  const customBreakMin = parseMinutes(customBreak, 5, 1, 60)
+  const focusSeconds =
+    preset === '25' ? 25 * 60 : preset === '50' ? 50 * 60 : preset === 'custom' ? customFocusMin * 60 : 0
+  const breakSeconds =
+    preset === '25' ? 5 * 60 : preset === '50' ? 10 * 60 : preset === 'custom' ? customBreakMin * 60 : 0
+  const total = mode === 'focus' ? focusSeconds : breakSeconds
+  const isOpen = preset === 'open'
 
   useEffect(() => {
-    if (seconds !== 0) return
+    if (!running) return
+    const id = window.setInterval(() => {
+      setSeconds((s) => (isOpen ? s + 1 : Math.max(0, s - 1)))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [running, isOpen])
+
+  useEffect(() => {
+    if (isOpen || seconds !== 0) return
     const nextMode = mode === 'focus' ? 'break' : 'focus'
     setMode(nextMode)
-    setSeconds(nextMode === 'focus' ? 25 * 60 : 5 * 60)
+    setSeconds(nextMode === 'focus' ? focusSeconds : breakSeconds)
     setRunning(false)
-  }, [seconds, mode])
+  }, [seconds, mode, isOpen, focusSeconds, breakSeconds])
+
+  function selectPreset(next: PomodoroPreset) {
+    setPreset(next)
+    setRunning(false)
+    setMode('focus')
+    if (next === 'open') setSeconds(0)
+    else if (next === '25') setSeconds(25 * 60)
+    else if (next === '50') setSeconds(50 * 60)
+    else setSeconds(customFocusMin * 60)
+  }
+
+  function updateCustom(kind: 'focus' | 'break', value: string) {
+    if (kind === 'focus') setCustomFocus(value)
+    else setCustomBreak(value)
+    if (preset !== 'custom') return
+    setRunning(false)
+    setMode('focus')
+    const nextFocus =
+      kind === 'focus' ? parseMinutes(value, 30, 1, 300) : customFocusMin
+    setSeconds(nextFocus * 60)
+  }
 
   function reset() {
     setRunning(false)
     setMode('focus')
-    setSeconds(25 * 60)
+    setSeconds(isOpen ? 0 : focusSeconds)
   }
 
-  const total = mode === 'focus' ? 25 * 60 : 5 * 60
-  const pct = ((total - seconds) / total) * 100
+  const pct = isOpen
+    ? ((seconds % 60) / 60) * 100
+    : total
+      ? ((total - seconds) / total) * 100
+      : 0
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
+  const atIntervalStart = isOpen ? seconds === 0 : seconds === total
+  const modeLabel = isOpen ? t('openTimer') : mode === 'focus' ? t('focus') : t('break')
+  const summaryLabel = `${t('focus')} ${preset === '25' ? 25 : preset === '50' ? 50 : customFocusMin} ${t('minutesShort')} · ${t('break')} ${preset === '25' ? 5 : preset === '50' ? 10 : customBreakMin} ${t('minutesShort')}`
 
   return (
     <div className="flex flex-col items-center gap-4 py-4">
-      <span className={`chip ${mode === 'focus' ? 'chip-primary' : 'chip-amber'}`}>
-        {mode === 'focus' ? t('focus') : t('break')}
-      </span>
+      <div className="w-full max-w-xl space-y-3">
+        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t('toolPomodoro')}>
+          {(
+            [
+              ['25', `25 ${t('minutesShort')}`],
+              ['50', `50 ${t('minutesShort')}`],
+              ['custom', t('customTime')],
+              ['open', t('openTimer')],
+            ] as [PomodoroPreset, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectPreset(id)}
+              aria-pressed={preset === id}
+              className={`btn px-3 py-1.5 text-xs ${preset === id ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {preset === 'custom' && (
+          <div className="flex flex-wrap items-end justify-center gap-3">
+            <label className="block">
+              <span className="mb-1 block text-center text-[0.7rem] font-bold text-[var(--muted)]">
+                {t('focusDuration')}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={300}
+                inputMode="numeric"
+                value={customFocus}
+                onChange={(e) => updateCustom('focus', e.target.value)}
+                className="input h-10 w-24 text-center font-mono"
+                dir="ltr"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-center text-[0.7rem] font-bold text-[var(--muted)]">
+                {t('breakDuration')}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                inputMode="numeric"
+                value={customBreak}
+                onChange={(e) => updateCustom('break', e.target.value)}
+                className="input h-10 w-24 text-center font-mono"
+                dir="ltr"
+              />
+            </label>
+          </div>
+        )}
+
+        <p className="text-center text-xs text-[var(--muted)]">
+          {isOpen ? t('openTimerHint') : summaryLabel}
+        </p>
+      </div>
+
+      <span className={`chip ${isOpen || mode === 'focus' ? 'chip-primary' : 'chip-amber'}`}>{modeLabel}</span>
       <div className="relative grid h-44 w-44 place-items-center rounded-full border-8 border-[var(--surface-3)]">
         <svg className="absolute inset-0 -rotate-90" viewBox="0 0 176 176">
           <circle cx="88" cy="88" r="80" fill="none" stroke="var(--primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 80} strokeDashoffset={2 * Math.PI * 80 * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset 400ms linear' }} />
@@ -401,14 +510,14 @@ export function PomodoroTool() {
             {String(m).padStart(2, '0')}:{String(s).padStart(2, '0')}
           </div>
           <div className="mt-1 text-[0.62rem] font-bold uppercase tracking-wide text-[var(--muted)]">
-            {mode === 'focus' ? t('focus') : t('break')}
+            {modeLabel}
           </div>
         </div>
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={() => setRunning((r) => !r)} className="btn btn-primary">
           {running ? <Pause size={15} /> : <Play size={15} />}
-          {running ? t('pause') : t('resume')}
+          {running ? t('pause') : atIntervalStart ? t('start') : t('resume')}
         </button>
         <button type="button" onClick={reset} className="btn btn-ghost">
           <RotateCcw size={15} />
