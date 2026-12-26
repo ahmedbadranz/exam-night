@@ -1,3 +1,13 @@
+/**
+ * Online-only / fresh-load test.
+ *
+ * The site must not keep a service worker or offline caches, so every visit
+ * fetches the latest deployed build. Also verifies the self-destructing
+ * public/sw.js is present to clean up returning visitors.
+ *
+ * Run with the preview server on port 4173:
+ *   node tools/pwa-test.mjs
+ */
 import puppeteer from 'puppeteer-core'
 
 const URL = 'http://localhost:4173/'
@@ -11,60 +21,52 @@ await page.setViewport({ width: 1280, height: 900 })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const errors = []
+const documentRequests = []
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message))
+page.on('console', (m) => m.type() === 'error' && errors.push('CONSOLE: ' + m.text()))
+page.on('request', (req) => {
+  if (req.resourceType() === 'document') documentRequests.push(req.url())
+})
+
+let failures = 0
+function check(name, ok, detail = '') {
+  if (!ok) failures++
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${name}${detail ? ` — ${detail}` : ''}`)
+}
 
 await page.goto(URL, { waitUntil: 'networkidle0' })
-await page.evaluate(async () => {
-  await navigator.serviceWorker.ready
-})
-await sleep(1200)
+await sleep(700)
 
-const sw = await page.evaluate(async () => {
-  const reg = await navigator.serviceWorker.getRegistration()
-  return {
-    scope: reg?.scope ?? null,
-    active: reg?.active?.state ?? null,
-    controller: Boolean(navigator.serviceWorker.controller),
-  }
-})
-console.log('SW:', JSON.stringify(sw))
-
-const manifest = await page.evaluate(async () => {
-  const link = document.querySelector('link[rel="manifest"]')
-  if (!link) return null
-  const res = await fetch(link.getAttribute('href'))
-  const json = await res.json()
-  return { name: json.name, icons: json.icons?.length, start_url: json.start_url }
-})
-console.log('MANIFEST:', JSON.stringify(manifest))
-
-const cachesBefore = await page.evaluate(async () => {
-  const names = await caches.keys()
-  let count = 0
-  for (const n of names) count += (await (await caches.open(n)).keys()).length
-  return { names, count }
-})
-console.log('CACHES:', JSON.stringify(cachesBefore))
-
-// Reload so the page is controlled, then go offline and reload again.
-await page.reload({ waitUntil: 'networkidle0' })
-await sleep(500)
-console.log('CONTROLLED:', await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
-
-await page.setOfflineMode(true)
-await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {})
-await sleep(1500)
-const offline = await page.evaluate(() => ({
-  h1: document.querySelector('h1')?.textContent?.trim() ?? null,
-  body: document.body.textContent?.length ?? 0,
+const state = await page.evaluate(async () => ({
+  controller: Boolean(navigator.serviceWorker.controller),
+  registration: Boolean(await navigator.serviceWorker.getRegistration()),
+  cacheNames: await caches.keys(),
+  hasRegisterScript: [...document.scripts].some((s) => /registerSW/.test(s.src)),
+  manifest: Boolean(document.querySelector('link[rel="manifest"]')),
+  cacheMeta: document.querySelector('meta[http-equiv="Cache-Control"]')?.getAttribute('content') ?? null,
 }))
-console.log('OFFLINE HOME:', JSON.stringify(offline))
+console.log('STATE:', JSON.stringify(state))
 
-await page.goto(URL + '#/subject/database/chapter/c1', { waitUntil: 'domcontentloaded' }).catch(() => {})
-await sleep(1000)
-const offlineChapter = await page.evaluate(() => document.querySelector('h1')?.textContent?.trim() ?? null)
-console.log('OFFLINE CHAPTER:', offlineChapter)
+check('page is not controlled by a service worker', state.controller === false)
+check('no service worker registration is created', state.registration === false)
+check('no Cache Storage buckets are created', state.cacheNames.length === 0, JSON.stringify(state.cacheNames))
+check('no registerSW script is loaded', state.hasRegisterScript === false)
+check('no installable manifest/offline bundle is advertised', state.manifest === false)
+check('cache-control meta tag is present', Boolean(state.cacheMeta), state.cacheMeta ?? 'missing')
 
-await page.setOfflineMode(false)
+const selfDestruct = await page.evaluate(async () => {
+  const res = await fetch('./sw.js')
+  return { ok: res.ok, text: await res.text() }
+})
+console.log('SW.JS:', JSON.stringify({ ok: selfDestruct.ok, hasUnregister: selfDestruct.text.includes('unregister') }))
+check('self-destructing sw.js is deployed', selfDestruct.ok && selfDestruct.text.includes('unregister'))
+
+// A normal refresh must go to the network for the document again.
+const beforeReload = documentRequests.length
+await page.reload({ waitUntil: 'networkidle0' })
+await sleep(400)
+check('reload fetches the document from the network', documentRequests.length > beforeReload)
+
 console.log('ERRORS:', errors.length ? errors : 'none')
 await browser.close()
+process.exit(failures === 0 && errors.length === 0 ? 0 : 1)

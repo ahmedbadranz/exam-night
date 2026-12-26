@@ -31,6 +31,12 @@ function formatTime(seconds: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+/** MCQ/TF use the option index; essays store 0 (self-marked correct) or 1 (needs review). */
+function isCorrectChoice(q: Question, choice: number | undefined) {
+  if (choice === undefined) return false
+  return q.type === 'essay' ? choice === 0 : choice === q.answer
+}
+
 export function QuizPage() {
   const { subjectId, chapterId } = useParams<{ subjectId: string; chapterId?: string }>()
   const { t, lang } = useI18n()
@@ -68,6 +74,7 @@ export function QuizPage() {
   const [finished, setFinished] = useState(false)
   const [timeLeft, setTimeLeft] = useState(0)
   const [showHint, setShowHint] = useState(false)
+  const [essayRevealed, setEssayRevealed] = useState(false)
 
   // Reset when navigating to a different quiz.
   useEffect(() => {
@@ -79,6 +86,7 @@ export function QuizPage() {
     setChecked(false)
     setAnswers({})
     setShowHint(false)
+    setEssayRevealed(false)
   }, [subjectId, chapterId])
 
   const current = queue[index]
@@ -117,6 +125,7 @@ export function QuizPage() {
       setAnswers({})
       setFinished(false)
       setShowHint(false)
+      setEssayRevealed(false)
       setStarted(true)
       setTimeLeft(m === 'exam' ? qs.length * 75 : 0)
       if (m === 'practice') persistPractice(qs, 0, null, false, {}, false)
@@ -134,13 +143,14 @@ export function QuizPage() {
     setAnswers(savedSession.answers)
     setFinished(false)
     setShowHint(savedSession.showHint)
+    setEssayRevealed(savedSession.selected !== null || savedSession.checked)
     setStarted(true)
     setTimeLeft(0)
   }, [savedSession])
 
   const commit = useCallback(
     (q: Question, choice: number) => {
-      const correct = choice === q.answer
+      const correct = isCorrectChoice(q, choice)
       const nextAnswers = { ...answers, [q.id]: choice }
       setAnswers(nextAnswers)
       recordAnswer(q.id, correct)
@@ -162,6 +172,7 @@ export function QuizPage() {
     setSelected(null)
     setChecked(false)
     setShowHint(false)
+    setEssayRevealed(false)
     if (mode === 'practice') {
       persistPractice(queue, nextIndex, null, false, answers, false)
     }
@@ -354,10 +365,10 @@ export function QuizPage() {
 
   /* ---------------- Results ---------------- */
   if (finished) {
-    const correct = queue.filter((q) => answers[q.id] === q.answer).length
+    const correct = queue.filter((q) => isCorrectChoice(q, answers[q.id])).length
     const answered = queue.filter((q) => answers[q.id] !== undefined).length
     const pct = queue.length ? Math.round((correct / queue.length) * 100) : 0
-    const wrongQuestions = queue.filter((q) => answers[q.id] !== q.answer)
+    const wrongQuestions = queue.filter((q) => !isCorrectChoice(q, answers[q.id]))
 
     return (
       <div className="space-y-6">
@@ -408,7 +419,7 @@ export function QuizPage() {
           <div className="space-y-2">
             {queue.map((q, i) => {
               const your = answers[q.id]
-              const isCorrect = your === q.answer
+              const isCorrect = isCorrectChoice(q, your)
               return (
                 <details key={q.id} className="surface group overflow-hidden">
                   <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
@@ -421,15 +432,31 @@ export function QuizPage() {
                     <ChevronDown size={16} className="shrink-0 text-[var(--muted)] transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="border-t border-[var(--border)] px-4 py-3 text-sm">
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="chip">
-                        {t('yourAnswer')}: {your !== undefined ? q.options[your] : '—'}
-                      </span>
-                      <span className="chip chip-primary">
-                        {t('correctAnswer')}: {q.options[q.answer]}
-                      </span>
-                    </div>
-                    <p dir="ltr" className="mt-2 text-left leading-7 text-[var(--text-2)]">{q.explanation}</p>
+                    {q.type === 'essay' ? (
+                      <>
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className={`chip ${isCorrect ? 'chip-primary' : 'chip-rose'}`}>
+                            {t('selfAssessment')}: {your === 0 ? t('markedCorrect') : your === 1 ? t('needsReview') : t('notAnswered')}
+                          </span>
+                        </div>
+                        <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3">
+                          <div className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">{t('modelAnswer')}</div>
+                          <p dir="ltr" className="mt-1.5 whitespace-pre-line text-left leading-7 text-[var(--text-2)]">{q.explanation}</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className="chip">
+                            {t('yourAnswer')}: {your !== undefined ? q.options[your] : '—'}
+                          </span>
+                          <span className="chip chip-primary">
+                            {t('correctAnswer')}: {q.options[q.answer]}
+                          </span>
+                        </div>
+                        <p dir="ltr" className="mt-2 text-left leading-7 text-[var(--text-2)]">{q.explanation}</p>
+                      </>
+                    )}
                   </div>
                 </details>
               )
@@ -442,7 +469,9 @@ export function QuizPage() {
 
   /* ---------------- Active quiz ---------------- */
   const progress = ((index + (checked ? 1 : 0)) / queue.length) * 100
-  const isCorrect = checked && selected === current.answer
+  const isCorrect = checked && isCorrectChoice(current, selected ?? undefined)
+  const isEssay = current.type === 'essay'
+  const showEssayAnswer = isEssay && (essayRevealed || selected !== null || checked)
 
   return (
     <div className="space-y-4">
@@ -471,51 +500,105 @@ export function QuizPage() {
 
       <section className="surface-raised p-5 sm:p-7">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="chip">{current.type === 'tf' ? 'True / False' : 'MCQ'}</span>
+          <span className="chip">{current.type === 'tf' ? 'True / False' : current.type === 'essay' ? t('essayBadge') : 'MCQ'}</span>
           <DifficultyBadge difficulty={current.difficulty} />
         </div>
 
         <h1 dir="ltr" className="text-left text-lg font-extrabold leading-relaxed sm:text-xl">{current.prompt}</h1>
 
-        <div dir="ltr" className="mt-5 grid gap-2.5 text-left">
-          {current.options.map((option, i) => {
-            const selectedNow = selected === i
-            const correctOption = checked && i === current.answer
-            const wrongOption = checked && selectedNow && i !== current.answer
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => choose(i)}
-                disabled={checked}
-                className={`flex items-start gap-3 rounded-xl border p-3.5 text-start text-sm transition-colors ${
-                  correctOption
-                    ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
-                    : wrongOption
-                      ? 'border-[var(--rose)] bg-[var(--rose-soft)]'
-                      : selectedNow
-                        ? 'border-[var(--primary)] bg-[var(--surface)] ring-2 ring-[var(--primary-soft)]'
+        {isEssay ? (
+          <div className="mt-5 space-y-3">
+            <button
+              type="button"
+              onClick={() => setEssayRevealed((v) => !v)}
+              className="btn btn-soft"
+            >
+              <Lightbulb size={15} />
+              {showEssayAnswer ? t('hideModelAnswer') : t('showModelAnswer')}
+            </button>
+            {showEssayAnswer && (
+              <div className="animate-pop rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                <div className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">{t('modelAnswer')}</div>
+                <p dir="ltr" className="mt-2 whitespace-pre-line text-left text-sm leading-7 text-[var(--text-2)]">
+                  {current.explanation}
+                </p>
+              </div>
+            )}
+            {showEssayAnswer && (
+              <div>
+                <p className="text-xs font-semibold text-[var(--muted)]">{t('essaySelfCheck')}</p>
+                <div className="mt-2 grid gap-2.5 text-left sm:grid-cols-2" dir="ltr">
+                  <button
+                    type="button"
+                    onClick={() => choose(0)}
+                    disabled={checked}
+                    className={`flex items-center gap-2 rounded-xl border p-3.5 text-sm font-semibold transition-colors ${
+                      selected === 0
+                        ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
                         : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]'
-                } ${checked ? 'cursor-default' : 'cursor-pointer'}`}
-              >
-                <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-[0.68rem] font-extrabold ${
+                    } ${checked ? 'cursor-default' : 'cursor-pointer'}`}
+                  >
+                    <Check size={16} className="text-[var(--primary)]" />
+                    {t('iAnsweredCorrectly')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => choose(1)}
+                    disabled={checked}
+                    className={`flex items-center gap-2 rounded-xl border p-3.5 text-sm font-semibold transition-colors ${
+                      selected === 1
+                        ? 'border-[var(--amber)] bg-[var(--amber-soft)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]'
+                    } ${checked ? 'cursor-default' : 'cursor-pointer'}`}
+                  >
+                    <RotateCcw size={16} className="text-[var(--amber)]" />
+                    {t('needsReview')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div dir="ltr" className="mt-5 grid gap-2.5 text-left">
+            {current.options.map((option, i) => {
+              const selectedNow = selected === i
+              const correctOption = checked && i === current.answer
+              const wrongOption = checked && selectedNow && i !== current.answer
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => choose(i)}
+                  disabled={checked}
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-start text-sm transition-colors ${
                     correctOption
-                      ? 'bg-[var(--primary)] text-[var(--primary-ink)]'
+                      ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
                       : wrongOption
-                        ? 'bg-[var(--rose)] text-white'
-                        : 'bg-[var(--surface-3)] text-[var(--muted)]'
-                  }`}
+                        ? 'border-[var(--rose)] bg-[var(--rose-soft)]'
+                        : selectedNow
+                          ? 'border-[var(--primary)] bg-[var(--surface)] ring-2 ring-[var(--primary-soft)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]'
+                  } ${checked ? 'cursor-default' : 'cursor-pointer'}`}
                 >
-                  {correctOption ? <Check size={13} /> : wrongOption ? <X size={13} /> : String.fromCharCode(65 + i)}
-                </span>
-                <span className="flex-1 leading-6">
-                  {current.type === 'tf' ? t(i === 0 ? 'trueLabel' : 'falseLabel') : option}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                  <span
+                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-[0.68rem] font-extrabold ${
+                      correctOption
+                        ? 'bg-[var(--primary)] text-[var(--primary-ink)]'
+                        : wrongOption
+                          ? 'bg-[var(--rose)] text-white'
+                          : 'bg-[var(--surface-3)] text-[var(--muted)]'
+                    }`}
+                  >
+                    {correctOption ? <Check size={13} /> : wrongOption ? <X size={13} /> : String.fromCharCode(65 + i)}
+                  </span>
+                  <span className="flex-1 leading-6">
+                    {current.type === 'tf' ? t(i === 0 ? 'trueLabel' : 'falseLabel') : option}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {current.hintAr && !checked && (
           <div className="mt-3">
@@ -545,9 +628,11 @@ export function QuizPage() {
           >
             <div className={`flex items-center gap-2 text-sm font-extrabold ${isCorrect ? 'text-[var(--primary)]' : 'text-[var(--rose)]'}`}>
               {isCorrect ? <CheckCircle2 size={17} /> : <XCircle size={17} />}
-              {isCorrect ? t('correct') : t('incorrect')}
+              {isEssay ? (isCorrect ? t('markedCorrect') : t('needsReview')) : isCorrect ? t('correct') : t('incorrect')}
             </div>
-            <p dir="ltr" className="mt-1.5 text-left text-sm leading-7 text-[var(--text-2)]">{current.explanation}</p>
+            {!isEssay && (
+              <p dir="ltr" className="mt-1.5 text-left text-sm leading-7 text-[var(--text-2)]">{current.explanation}</p>
+            )}
           </div>
         )}
 

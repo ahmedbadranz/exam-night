@@ -13,7 +13,7 @@ A study platform for exam nights, covering all Level 2 / First semester subjects
 - **Content language:** English (the exams are in English).
 - **UI language:** Arabic ⇄ English toggle (RTL/LTR).
 - **Arabic hints:** collapsible hints for hard concepts.
-- **Deployment:** PWA (online + offline).
+- **Deployment:** Online-only static site (no service worker / no offline cache), so every visit loads the latest build.
 - **Videos:** ignored completely; written content only.
 - **Project location:**
   `/mnt/e53a0a0f-0a79-45e9-98ae-714e69243bd0/Study Notes/College/Level 2/First semester/exam-platform`
@@ -25,11 +25,11 @@ A study platform for exam nights, covering all Level 2 / First semester subjects
 | `database` | Database Systems | 4 | 116 | 40 |
 | `data-structure` | Data Structures | 8 | 368 | 50 |
 | `linear-algebra` | Linear Algebra | 4 | 153 | 38 |
-| `logical-programming` | Logical Programming | 6 | 448 | 56 |
+| `logical-programming` | Logical Programming | 6 | 182 | 56 |
 | `microprocessor` | Microprocessor & Assembly | 4 | 147 | 33 |
 | `qa-ac` | Quality Assurance & Control | 4 | 148 | 39 |
 | `web` | Web Technology | 5 | 93 | 50 |
-| **Total** | **7 subjects** | **35** | **1473** | **306** |
+| **Total** | **7 subjects** | **35** | **1207** | **306** |
 
 Every subject has: English summaries, **Arabic explanations** (English terms preserved), key terms, formulas, **worked examples (code + solved problems)**, Arabic hints, MCQs and True/False questions with explanations, and flashcards.
 
@@ -40,7 +40,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 1. Content (summaries, questions, answers) is **English**.
 2. UI has a **language toggle** (Arabic default, English available).
 3. **Arabic hints** are collapsible per chapter.
-4. **PWA** target: online + offline.
+4. **Online-only:** no service worker or offline caching; every open/load fetches the latest deployed version.
 5. **No videos** — written material only.
 6. Design: warm paper background, vermilion primary, permanent ink sidebar, Space Grotesk (display) + Manrope (Latin body) + IBM Plex Sans Arabic + JetBrains Mono.
 7. Light/dark mode.
@@ -61,7 +61,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - Flashcards: 3D flip, shuffle, known/review tracking.
 - Tools: matrix determinant/inverse, number-base converter, 8086 physical address, truth tables, Pomodoro.
 - Bilingual UI (AR/EN, RTL/LTR), light/dark theme, localStorage progress.
-- **PWA complete**: manifest, icons (192/512/maskable/apple), service worker with precache + Google Fonts runtime caching. Offline verified with Chrome offline mode (home and chapter load with the network disabled).
+- **Online-only fresh loading (2026-12-26):** removed VitePWA/service-worker precache and runtime caching. `public/sw.js` is now a self-destructing cleanup worker for returning visitors (clears caches, unregisters, reloads open tabs); `index.html` also unregisters any leftover workers and clears Cache Storage on load. No manifest/registerSW script is emitted. Verified with `tools/pwa-test.mjs`.
 - **All seven subjects written and registered** (`status: 'ready'`).
 - Home quick actions (random quiz / flashcards) now pick a **random ready subject** instead of always Database.
 - **Deployed on GitHub Pages:** <https://ahmedbadranz.github.io/exam-night/> (public repo `ahmedbadranz/exam-night`, formerly `badranuxui/exam-night`). Auto-deploys on every push to `main` via `.github/workflows/deploy.yml`.
@@ -79,6 +79,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - **LP chapters 4–7 and source audit (2026-12-23):** Logical Programming now follows the 7-chapter lecture order from the full study summary. Added **4 chapters** — *Lists, Recursion, and Input/Output in Prolog*, *Arithmetic, Control Structures, and Data Handling in Prolog*, *Knowledge Representation, Expert Systems, and Applications of Logic Programming*, and *Applications and Advanced Features of Logic Programming* — each with a complete English summary, matching Arabic `summaryAr`, key terms, hints, flashcards and worked examples (Prolog code + bilingual solutions). Added **100 questions** to LP (32 authored base questions + 68 from the official Q&A chapters, with English explanations, duplicates excluded by token-Jaccard dedupe): LP **379 → 479 questions, 3 → 7 chapters, 26 → 66 cards**; overall **1364 → 1466**. Re-audited the Six Sigma essay Q&A against QA chapter 3: added the certification path and the five key Six Sigma principles plus **2 new QA questions** (QA 146 → 148). The Linear Algebra `Matrial-6.pdf` subspace/span/rank sheets were re-checked and are already covered by LA chapter 2 (§7–8, §11).
 - **Logical Programming chapter 7 removed (2026-12-24):** At the user's request, Chapter 7 — *Applications and Advanced Features of Logic Programming* — was deleted in full, including its English/Arabic summaries, 31 questions (8 base + 23 bank), 10 flashcards and 2 worked examples. LP is now **6 chapters / 448 questions / 56 cards**; overall **1504 → 1473 questions, 36 → 35 chapters, 316 → 306 cards, 94 → 92 worked examples**. No `lp-c7` IDs or `logical-programming/c7` references remain (a Datalog question in c1 and a ProbLog mention in c6 belong to those chapters and were kept).
 - **Linear Algebra chapter 4 and sheet audit (2026-12-24, revised same day):** Compared the full `linear algebra sheet` (Dr. Abeer Zidan, 35 pp.: 6 summary chapters + MCQ/T-F/problem banks) against the platform. Chapters 1–3 (linear equations, matrix algebra/subspaces, determinants) were already covered in depth. Added the missing **Chapter 4 — Eigenvalues, Eigenvectors and Orthogonality** (characteristic equation, diagonalization, inner product/projection, Gram–Schmidt) in sheet order, with a complete English summary, matching Arabic `summaryAr`, key terms, formulas, Arabic hints, 10 flashcards, 2 bilingual worked examples, and **38 questions** (16 authored base + 22 sheet bank, English explanations, token-Jaccard dedupe clean). The sheet's *Series and Power Series* (Ch. 5) and *Fourier Series* (Ch. 6) chapters were briefly added and then **removed the same day at the user's request after confirmation they are not in the exam**, including all their summaries, Arabic explanations, questions, flashcards and examples, so no Power/Fourier Series content remains on the platform. Net effect: LA **115 → 153 questions, 3 → 4 chapters, 28 → 38 cards**; overall **1466 → 1504 questions, 35 → 36 chapters, 306 → 316 cards, 92 → 94 worked examples**. One sheet error was corrected rather than copied: eigenvectors of distinct eigenvalues are linearly independent in general and orthogonal only for symmetric matrices.
+- **Logical Programming question bank replaced from course folder only (2026-12-26):** removed the former 448-question LP pool (79 authored + 324 `Prolog_Solved.pdf` + 45 existing sheet-derived questions) and rebuilt from the user's LP folder chapters 1–6 only: **120 Sheet MCQs**, **47 Full Summary True/False** (Appendix B, chapter 7 statements excluded), **30 past-exam MCQs merged into matching Sheet MCQs**, **5 unique past-exam True/False** (the 6th duplicate merged into Appendix B), and **10 written/essay questions with model answers** (Written Q1–Q10). Excluded Chapter 7 entirely. LP is now **6 chapters / 182 questions** (120 MCQ + 52 T/F + 10 essay); overall **1207 questions**. Added `essay` question support (badge, model-answer reveal, self-assessment, results/review) and kept practice resume working across mixed MCQ/TF/essay queues.
 - **UI redesign:** warm paper background, vermilion/orange primary, permanent ink sidebar, Space Grotesk + Manrope + IBM Plex Sans Arabic + JetBrains Mono, refreshed hero panel, subject cards, chapter header, dark mode, and code blocks.
 - **Arabic RTL fix:** `.study-prose` now uses `text-align: start`, with dedicated `[dir="rtl"]` rules, an Arabic font stack, and isolated inline code so mixed Arabic/English explanations align correctly.
 - **Source-files UI removed:** the old Resources section on the subject page and the per-question source chip in the quiz are gone.
@@ -92,14 +93,14 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - Automated tests (all pass, zero console errors):
   - `tools/smoke.mjs` — routing, quiz flow, search, progress.
   - `tools/qa2.mjs` — language toggle, dark mode, flashcards flip, tools, mobile.
-  - `tools/pwa-test.mjs` — service worker, manifest, offline reload.
+  - `tools/pwa-test.mjs` — verifies online-only behavior: no service worker registration/control, no Cache Storage, no registerSW/manifest, self-destructing `sw.js`, network reload.
   - `tools/ds-test.mjs` — Data Structures subject end to end.
   - `tools/all-subjects-test.mjs` — all 7 subjects: pages, chapter counts, quiz start/answer/feedback, flashcard counts, totals.
   - `tools/bilingual-test.mjs` — Arabic/English explanations, examples tab, language toggle, English quiz prompts.
-  - `tools/quiz-resume-test.mjs` — practice resume persistence across reloads: Q101/Q200/Q201 boundaries, Start over, exam-mode isolation, per-chapter sessions, Reset progress.
+  - `tools/quiz-resume-test.mjs` — practice resume persistence across reloads including essay self-marking: Q101/Q150/Q151 boundaries, Start over, exam-mode isolation, per-chapter sessions, Reset progress.
   - `tools/language-parity-test.mjs` — Arabic summaries must match English structure (headings, tables, code fences, ≥70% Arabic word ratio, example captions/solutions).
   - `tools/rtl-test.mjs` — Arabic explanation renders RTL with right-aligned headings and table headers, no escaped-character artefacts.
-  - `tools/verify-live.mjs` — checks the deployed GitHub Pages site (1473 total, Data Structures chapter/quiz).
+  - `tools/verify-live.mjs` — checks the deployed GitHub Pages site (1207 total, Data Structures chapter/quiz).
 
 ### In progress
 
@@ -116,7 +117,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
    - `QA&AC/Exmas/sheet Quality assurance and control_.pdf` (24 pages) — summary notes.
    They can enrich chapter summaries but contain no MCQs.
 3. **Database answers:** the sheet is a summary, not an answer key. Answers were checked against the lecture mapping rules and SQL semantics, but a marked key would still be ideal.
-4. Optional: code-split the bundle (single chunk ~600 KB / ~175 KB gzip). Offline is unaffected because the PWA precaches it.
+4. Optional: code-split the bundle (single large chunk; not required).
 5. **When new material arrives:** drop it in the subject folder, run `tools/extract.py` (and `tools/ocr.py` if scanned), dedupe against `src/data/*.ts`, then add the new questions plus the chapter's `summaryAr` and `examples` in `src/data/enrichment/`.
 
 ---
@@ -125,14 +126,15 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 
 ```
 exam-platform/
-├── index.html                  # manifest meta, fonts, theme color
-├── vite.config.ts              # base './', VitePWA config
+├── index.html                  # online-only cleanup, fonts, theme color
+├── vite.config.ts              # base './', React + Tailwind (no PWA)
 ├── public/
 │   ├── icon.svg                # app icon source
 │   ├── icon-192.png
 │   ├── icon-512.png
 │   ├── icon-maskable-512.png
-│   └── apple-touch-icon.png
+│   ├── apple-touch-icon.png
+│   └── sw.js                   # self-destructing cleanup worker (no offline cache)
 ├── .github/workflows/
 │   └── deploy.yml              # GitHub Pages build + deploy
 ├── tools/
@@ -141,7 +143,7 @@ exam-platform/
 │   ├── ocr-scans.sh            # batch OCR of the scanned exams
 │   ├── smoke.mjs               # core app smoke test
 │   ├── qa2.mjs                 # UI interactions test
-│   ├── pwa-test.mjs            # service worker + offline test
+│   ├── pwa-test.mjs            # online-only / no service worker test
 │   ├── ds-test.mjs             # Data Structures test
 │   ├── all-subjects-test.mjs   # all 7 subjects end-to-end test
 │   ├── bilingual-test.mjs      # AR/EN explanations + examples test
@@ -206,7 +208,7 @@ exam-platform/
 ```bash
 cd "/mnt/e53a0a0f-0a79-45e9-98ae-714e69243bd0/Study Notes/College/Level 2/First semester/exam-platform"
 npm run dev        # development
-npm run build      # production build (tsc + vite + PWA)
+npm run build      # production build (tsc + vite, no PWA)
 npm run preview    # preview the production build on :4173
 ```
 
@@ -271,7 +273,7 @@ IDs must be unique across the whole app (search and progress key on them). Use a
 - **Remaining scans are summaries, not question banks** (Database sheet, Microprocessor sheet, QA sheet). OCR output is in `content/ocr/` (git-ignored). Full list in `content/REPORT.md`.
 - The **DB Answers** PDF does not expose marked answers in extracted text. Database answers were derived from the course content, checked against the lecture mapping rules (including the 1:1 mandatory/optional rule) and explained.
 - Exam dates are **not available yet**; the countdown was removed from Home until the timetable is supplied.
-- Bundle is ~600 KB minified (~175 KB gzip) in one chunk. The PWA precaches it, so offline is fine; code-splitting is optional.
+- Bundle is one large JS chunk; code-splitting is optional. The site is intentionally online-only (no service worker / offline cache).
 - Source questions sometimes contain typos; explanations note the correct form.
 - `tools/all-subjects-test.mjs` assumes the Arabic UI labels for the practice button (`وضع التدريب`) and the check button (`تحقق من الإجابة`), which requires a fresh browser profile (no saved practice session, otherwise the practice card becomes `كمل التدريب`).
 
@@ -282,7 +284,7 @@ IDs must be unique across the whole app (search and progress key on them). Use a
 1. Read this file.
 2. Read `src/types.ts`, `src/data/subjects.ts`, and any subject file (style reference).
 3. Continue with **Next steps** above.
-4. Keep the rules: English content, bilingual UI, Arabic hints, no videos, PWA.
+4. Keep the rules: English content, bilingual UI, Arabic hints, no videos, online-only fresh loading (no PWA/offline cache).
 5. Do not re-run extraction unless sources changed; use `content/raw/` directly.
 6. If an internet drop or model switch happens: the files on disk are the source of truth. Nothing is lost.
 7. OCR is already done for the question-bearing Data Structures scans; do not re-run it unless new scans arrive.

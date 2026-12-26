@@ -57,11 +57,12 @@ export function resolveQuizSession(raw: unknown, baseQuestions: Question[]): Res
   }
 
   const current = questions[index]
+  const selectionCount = current.type === 'essay' ? 2 : current.options.length
   const selected =
     typeof session.selected === 'number' &&
     Number.isInteger(session.selected) &&
     session.selected >= 0 &&
-    session.selected < current.options.length
+    session.selected < selectionCount
       ? session.selected
       : null
   const checked = session.checked === true && selected !== null

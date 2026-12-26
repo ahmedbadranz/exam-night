@@ -2,6 +2,31 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <!--
+      Online-only: remove any previously installed service worker and its
+      caches, so returning visitors always get the latest deployed version.
+    -->
+    <script>
+      ;(function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (reg) {
+              reg.unregister()
+            })
+          })
+        }
+        if ('caches' in window) {
+          caches.keys().then(function (keys) {
+            keys.forEach(function (key) {
+              caches.delete(key)
+            })
+          })
+        }
+      })()
+    </script>
     <!--
       GTM Preview / Tag Assistant append ?gtm_debug=... to the URL. With a
       HashRouter, that parameter can land inside the hash, where GTM cannot see

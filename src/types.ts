@@ -1,15 +1,17 @@
 export type Lang = 'ar' | 'en'
 export type Theme = 'light' | 'dark'
 export type Difficulty = 'easy' | 'medium' | 'hard'
-export type QuestionType = 'mcq' | 'tf'
+export type QuestionType = 'mcq' | 'tf' | 'essay'
 
 export interface Question {
   id: string
   type: QuestionType
   prompt: string
+  /** Empty for essay questions. */
   options: string[]
-  /** Index of the correct option. */
+  /** Index of the correct option; -1 for essay questions. */
   answer: number
+  /** Feedback for MCQ/TF, or the model answer for essay questions. */
   explanation: string
   difficulty: Difficulty
   source?: string

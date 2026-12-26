@@ -12,7 +12,7 @@ import puppeteer from 'puppeteer-core'
 
 const BASE = 'http://localhost:4173/#'
 const QUIZ_ROUTE = '/subject/logical-programming/quiz'
-const TOTAL = 448
+const TOTAL = 182
 
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome',
@@ -60,8 +60,22 @@ async function solveBatch(count) {
     const tick = () => new Promise((r) => setTimeout(r, 12))
     for (let k = 0; k < n; k++) {
       const opt = document.querySelector('div[dir="ltr"].grid > button')
-      if (!opt) return { ok: false, step: k, reason: 'option button not found' }
-      opt.click()
+      if (opt) {
+        opt.click()
+      } else {
+        // Essay questions: reveal the model answer, self-mark as correct.
+        const reveal = [...document.querySelectorAll('button')].find(
+          (b) => b.textContent?.trim() === 'Show model answer',
+        )
+        if (!reveal) return { ok: false, step: k, reason: 'neither option nor essay reveal button found' }
+        reveal.click()
+        await tick()
+        const selfMark = [...document.querySelectorAll('button')].find(
+          (b) => b.textContent?.trim() === 'I answered it correctly',
+        )
+        if (!selfMark) return { ok: false, step: k, reason: 'essay self-mark button not found' }
+        selfMark.click()
+      }
       await tick()
       const check = [...document.querySelectorAll('button')].find(
         (b) => b.textContent?.trim() === 'Check answer',
@@ -121,40 +135,40 @@ await sleep(350)
 const resumed101 = await activeState()
 check('resume opens the saved question 101', clickedResume101 && resumed101.counter === `Question 101 of ${TOTAL}` && resumed101.h1 === at101.h1, resumed101.counter ?? 'no counter')
 
-// Solve 99 more -> Q200 boundary.
-const batch2 = await solveBatch(99)
-check('solved through question 199', batch2.ok, JSON.stringify(batch2))
+// Solve 49 more -> Q150 boundary.
+const batch2 = await solveBatch(49)
+check('solved through question 149', batch2.ok, JSON.stringify(batch2))
 await sleep(150)
-const at200 = await activeState()
-check('the counter is Question 200', at200.counter === `Question 200 of ${TOTAL}`, at200.counter ?? 'no counter')
+const at150 = await activeState()
+check('the counter is Question 150', at150.counter === `Question 150 of ${TOTAL}`, at150.counter ?? 'no counter')
 
 await page.reload({ waitUntil: 'domcontentloaded' })
 await sleep(550)
-const resume200 = await page.evaluate(() => document.body.innerText)
+const resume150 = await page.evaluate(() => document.body.innerText)
 check(
-  'returning at question 200 resumes there',
-  resume200.includes('Resume practice') && resume200.includes(`question 200 of ${TOTAL}`),
-  resume200.includes('Resume practice') ? 'resume card shown' : 'no resume card',
+  'returning at question 150 resumes there',
+  resume150.includes('Resume practice') && resume150.includes(`question 150 of ${TOTAL}`),
+  resume150.includes('Resume practice') ? 'resume card shown' : 'no resume card',
 )
 await clickButton('Resume practice')
 await sleep(350)
-const resumed200 = await activeState()
-check('resume opens the saved question 200', resumed200.counter === `Question 200 of ${TOTAL}` && resumed200.h1 === at200.h1, resumed200.counter ?? 'no counter')
+const resumed150 = await activeState()
+check('resume opens the saved question 150', resumed150.counter === `Question 150 of ${TOTAL}` && resumed150.h1 === at150.h1, resumed150.counter ?? 'no counter')
 
-// Solve one more -> Q201, then reload and resume again.
+// Solve one more -> Q151, then reload and resume again.
 const batch3 = await solveBatch(1)
-check('solved question 200', batch3.ok, JSON.stringify(batch3))
+check('solved question 150', batch3.ok, JSON.stringify(batch3))
 await sleep(150)
-const at201 = await activeState()
-check('the counter is Question 201', at201.counter === `Question 201 of ${TOTAL}`, at201.counter ?? 'no counter')
+const at151 = await activeState()
+check('the counter is Question 151', at151.counter === `Question 151 of ${TOTAL}`, at151.counter ?? 'no counter')
 await page.reload({ waitUntil: 'domcontentloaded' })
 await sleep(550)
-const resume201 = await page.evaluate(() => document.body.innerText)
-check('returning at question 201 resumes there', resume201.includes(`question 201 of ${TOTAL}`))
+const resume151 = await page.evaluate(() => document.body.innerText)
+check('returning at question 151 resumes there', resume151.includes(`question 151 of ${TOTAL}`))
 await clickButton('Resume practice')
 await sleep(350)
-const resumed201 = await activeState()
-check('resume opens the saved question 201', resumed201.counter === `Question 201 of ${TOTAL}` && resumed201.h1 === at201.h1, resumed201.counter ?? 'no counter')
+const resumed151 = await activeState()
+check('resume opens the saved question 151', resumed151.counter === `Question 151 of ${TOTAL}` && resumed151.h1 === at151.h1, resumed151.counter ?? 'no counter')
 
 // Start over clears the saved resume position.
 await page.reload({ waitUntil: 'domcontentloaded' })
