@@ -216,32 +216,40 @@ export function ChapterPage() {
 
       {/* Content */}
       <section className="surface p-5 sm:p-7">
+        {hasArabic && (tab === 'summary' || tab === 'examples') && (
+          <div className="sticky top-[4.5rem] z-20 mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] p-1.5 ps-3 shadow-[var(--shadow-sm)] backdrop-blur-xl">
+              <span className="flex items-center gap-1.5 text-[0.72rem] font-bold text-[var(--muted)]">
+                <Languages size={14} />
+                {t('explanationIn')}
+              </span>
+              <div
+                role="group"
+                aria-label={t('explanationIn')}
+                className="flex rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1"
+              >
+                {(['ar', 'en'] as Lang[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setExplainLang(code)}
+                    aria-pressed={contentLang === code}
+                    className={`rounded-lg px-3 py-1.5 text-[0.72rem] font-extrabold transition-all ${
+                      contentLang === code
+                        ? 'bg-[var(--primary)] text-[var(--primary-ink)] shadow-[0_6px_16px_-10px_var(--primary)]'
+                        : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {code === 'ar' ? t('arabic') : t('english')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {tab === 'summary' && (
           <div className="space-y-5">
-            {hasArabic && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
-                <span className="flex items-center gap-1.5 text-[0.72rem] font-bold text-[var(--muted)]">
-                  <Languages size={14} />
-                  {t('explanationIn')}
-                </span>
-                <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
-                  {(['ar', 'en'] as Lang[]).map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => setExplainLang(code)}
-                      className={`rounded-md px-2.5 py-1 text-[0.7rem] font-bold transition-colors ${
-                        contentLang === code
-                          ? 'bg-[var(--primary)] text-[var(--primary-ink)]'
-                          : 'text-[var(--muted)] hover:text-[var(--text)]'
-                      }`}
-                    >
-                      {code === 'ar' ? t('arabic') : t('english')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
             <Markdown dir={contentLang === 'ar' ? 'rtl' : 'ltr'}>{summaryText}</Markdown>
           </div>
         )}

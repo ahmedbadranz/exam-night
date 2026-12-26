@@ -61,6 +61,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - Flashcards: 3D flip, shuffle, known/review tracking.
 - Tools: matrix determinant/inverse, number-base converter, 8086 physical address, truth tables, Pomodoro.
 - Bilingual UI (AR/EN, RTL/LTR), light/dark theme, localStorage progress.
+- **Sticky explanation language switch (2026-12-26):** the Arabic/English explanation toggle in `ChapterPage` is now a sticky blurred pill just below the top bar on the Summary and Examples tabs, so readers can switch mid-scroll without returning to the top of the page.
 - **Online-only fresh loading (2026-12-26):** removed VitePWA/service-worker precache and runtime caching. `public/sw.js` is now a self-destructing cleanup worker for returning visitors (clears caches, unregisters, reloads open tabs); `index.html` also unregisters any leftover workers and clears Cache Storage on load. No manifest/registerSW script is emitted. Verified with `tools/pwa-test.mjs`.
 - **All seven subjects written and registered** (`status: 'ready'`).
 - Home quick actions (random quiz / flashcards) now pick a **random ready subject** instead of always Database.
