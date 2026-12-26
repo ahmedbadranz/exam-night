@@ -3,7 +3,18 @@ import { BookOpen, CheckCircle2, Flame, ListChecks, RotateCcw, Target } from 'lu
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
 import { chapterKey, subjects, totalChapters } from '../data/subjects'
+import { examSchedule } from '../data/exam-schedule'
 import { ProgressRing, SectionTitle, SubjectIcon } from '../components/ui'
+
+// Keep this page in the same chronological order as the exam timetable.
+// Any subject missing from the timetable is appended after the scheduled ones.
+const progressSubjects = [
+  ...examSchedule.flatMap((exam) => {
+    const subject = subjects.find((s) => s.id === exam.subjectId)
+    return subject ? [subject] : []
+  }),
+  ...subjects.filter((s) => !examSchedule.some((exam) => exam.subjectId === s.id)),
+]
 
 export function ProgressPage() {
   const { t, lang } = useI18n()
@@ -56,7 +67,7 @@ export function ProgressPage() {
       <section>
         <SectionTitle title={t('navSubjects')} />
         <div className="space-y-3">
-          {subjects.map((s) => {
+          {progressSubjects.map((s) => {
             const ready = s.status === 'ready'
             const done = s.chapters.filter((c) => state.completed[chapterKey(s.id, c.id)]).length
             const pct = s.chapters.length ? Math.round((done / s.chapters.length) * 100) : 0
