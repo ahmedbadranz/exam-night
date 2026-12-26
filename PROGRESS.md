@@ -1,6 +1,6 @@
 # Exam Night — Project Handoff
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 This file is the single source of truth for resuming the project in a new session or with a different model. Read it first, then continue from **Next steps**.
 
@@ -57,6 +57,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - Vite + React + TypeScript + Tailwind v4.
 - Full page set: Home, Subjects, Subject, Chapter, Quiz, Flashcards, Tools, Search, Progress, 404.
 - Quiz engine: practice + exam mode, timer, explanations, retry wrong answers, keyboard shortcuts.
+- **Practice resume persistence (2026-12-26):** in-progress practice sessions are saved per quiz route in `localStorage` (inside the existing progress state as `quizSessions`) with the exact queue order, current index, selected option, checked state, answers and hint state. Returning to the quiz shows a **Resume practice** card ("question X of Y" + progress bar) plus **Start over**; resuming continues at the saved question instead of restarting, including across reloads/browser restarts. Exam mode is not persisted and never overwrites a saved practice session. Finishing a practice quiz or resetting progress clears the saved session. Helper: `src/lib/quiz-session.ts`; covered by `tools/quiz-resume-test.mjs` at the 100/200/201 question boundaries.
 - Flashcards: 3D flip, shuffle, known/review tracking.
 - Tools: matrix determinant/inverse, number-base converter, 8086 physical address, truth tables, Pomodoro.
 - Bilingual UI (AR/EN, RTL/LTR), light/dark theme, localStorage progress.
@@ -95,6 +96,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
   - `tools/ds-test.mjs` — Data Structures subject end to end.
   - `tools/all-subjects-test.mjs` — all 7 subjects: pages, chapter counts, quiz start/answer/feedback, flashcard counts, totals.
   - `tools/bilingual-test.mjs` — Arabic/English explanations, examples tab, language toggle, English quiz prompts.
+  - `tools/quiz-resume-test.mjs` — practice resume persistence across reloads: Q101/Q200/Q201 boundaries, Start over, exam-mode isolation, per-chapter sessions, Reset progress.
   - `tools/language-parity-test.mjs` — Arabic summaries must match English structure (headings, tables, code fences, ≥70% Arabic word ratio, example captions/solutions).
   - `tools/rtl-test.mjs` — Arabic explanation renders RTL with right-aligned headings and table headers, no escaped-character artefacts.
   - `tools/verify-live.mjs` — checks the deployed GitHub Pages site (1473 total, Data Structures chapter/quiz).
@@ -271,7 +273,7 @@ IDs must be unique across the whole app (search and progress key on them). Use a
 - Exam dates are **not available yet**; the countdown was removed from Home until the timetable is supplied.
 - Bundle is ~600 KB minified (~175 KB gzip) in one chunk. The PWA precaches it, so offline is fine; code-splitting is optional.
 - Source questions sometimes contain typos; explanations note the correct form.
-- `tools/all-subjects-test.mjs` assumes the Arabic UI labels for the practice button (`وضع التدريب`) and the check button (`تحقق من الإجابة`).
+- `tools/all-subjects-test.mjs` assumes the Arabic UI labels for the practice button (`وضع التدريب`) and the check button (`تحقق من الإجابة`), which requires a fresh browser profile (no saved practice session, otherwise the practice card becomes `كمل التدريب`).
 
 ---
 

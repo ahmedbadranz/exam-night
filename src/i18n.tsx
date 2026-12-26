@@ -211,6 +211,8 @@ const en: Dict = {
   examModeDesc: 'Answer all questions with a timer and no hints.',
   startPractice: 'Practice mode',
   practiceModeDesc: 'Instant feedback and explanations.',
+  resumePractice: 'Resume practice',
+  startOver: 'Start over',
 }
 
 const ar: Dict = {
@@ -418,6 +420,8 @@ const ar: Dict = {
   examModeDesc: 'جاوب كل الأسئلة بمؤقت ومن غير تلميحات.',
   startPractice: 'وضع التدريب',
   practiceModeDesc: 'تصحيح فوري وشرح.',
+  resumePractice: 'كمل التدريب',
+  startOver: 'ابدأ من جديد',
 }
 
 const dictionaries: Record<Lang, Dict> = { en, ar }

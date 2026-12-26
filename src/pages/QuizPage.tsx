@@ -19,6 +19,7 @@ import {
 import type { Question } from '../types'
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
+import { resolveQuizSession } from '../lib/quiz-session'
 import { getChapter, getSubject } from '../data/subjects'
 import { DifficultyBadge, EmptyState, ProgressRing } from '../components/ui'
 
@@ -33,7 +34,7 @@ function formatTime(seconds: number) {
 export function QuizPage() {
   const { subjectId, chapterId } = useParams<{ subjectId: string; chapterId?: string }>()
   const { t, lang } = useI18n()
-  const { recordAnswer } = useProgress()
+  const { state, recordAnswer, saveQuizSession, clearQuizSession } = useProgress()
 
   const subject = getSubject(subjectId)
   const chapter = getChapter(subjectId, chapterId)
@@ -43,6 +44,19 @@ export function QuizPage() {
     const chapters = chapter ? [chapter] : subject.chapters
     return chapters.flatMap((c) => c.questions)
   }, [subject, chapter])
+
+  const quizKey = subject ? `${subject.id}:${chapter ? chapter.id : 'all'}` : ''
+  const savedSession = useMemo(
+    () => (quizKey ? resolveQuizSession(state.quizSessions?.[quizKey], baseQuestions) : null),
+    [state.quizSessions, quizKey, baseQuestions],
+  )
+  const canResume =
+    !!savedSession &&
+    (savedSession.index > 0 ||
+      savedSession.checked ||
+      savedSession.selected !== null ||
+      savedSession.showHint ||
+      Object.keys(savedSession.answers).length > 0)
 
   const [started, setStarted] = useState(false)
   const [mode, setMode] = useState<Mode>('practice')
@@ -69,46 +83,108 @@ export function QuizPage() {
 
   const current = queue[index]
 
-  const begin = useCallback((m: Mode, qs: Question[]) => {
-    setMode(m)
-    setQueue(qs)
-    setIndex(0)
-    setSelected(null)
-    setChecked(false)
-    setAnswers({})
+  const persistPractice = useCallback(
+    (
+      qs: Question[],
+      nextIndex: number,
+      nextSelected: number | null,
+      nextChecked: boolean,
+      nextAnswers: Record<string, number>,
+      nextShowHint: boolean,
+    ) => {
+      if (!quizKey) return
+      saveQuizSession(quizKey, {
+        mode: 'practice',
+        questionIds: qs.map((q) => q.id),
+        index: nextIndex,
+        selected: nextSelected,
+        checked: nextChecked,
+        answers: nextAnswers,
+        showHint: nextShowHint,
+        updatedAt: Date.now(),
+      })
+    },
+    [quizKey, saveQuizSession],
+  )
+
+  const begin = useCallback(
+    (m: Mode, qs: Question[]) => {
+      setMode(m)
+      setQueue(qs)
+      setIndex(0)
+      setSelected(null)
+      setChecked(false)
+      setAnswers({})
+      setFinished(false)
+      setShowHint(false)
+      setStarted(true)
+      setTimeLeft(m === 'exam' ? qs.length * 75 : 0)
+      if (m === 'practice') persistPractice(qs, 0, null, false, {}, false)
+    },
+    [persistPractice],
+  )
+
+  const resume = useCallback(() => {
+    if (!savedSession) return
+    setMode('practice')
+    setQueue(savedSession.questions)
+    setIndex(savedSession.index)
+    setSelected(savedSession.selected)
+    setChecked(savedSession.checked)
+    setAnswers(savedSession.answers)
     setFinished(false)
-    setShowHint(false)
+    setShowHint(savedSession.showHint)
     setStarted(true)
-    setTimeLeft(m === 'exam' ? qs.length * 75 : 0)
-  }, [])
+    setTimeLeft(0)
+  }, [savedSession])
 
   const commit = useCallback(
     (q: Question, choice: number) => {
       const correct = choice === q.answer
-      setAnswers((a) => ({ ...a, [q.id]: choice }))
+      const nextAnswers = { ...answers, [q.id]: choice }
+      setAnswers(nextAnswers)
       recordAnswer(q.id, correct)
+      if (mode === 'practice') {
+        persistPractice(queue, index, selected, true, nextAnswers, showHint)
+      }
     },
-    [recordAnswer],
+    [answers, index, mode, persistPractice, queue, recordAnswer, selected, showHint],
   )
 
   const advance = useCallback(() => {
     if (index >= queue.length - 1) {
       setFinished(true)
+      if (mode === 'practice' && quizKey) clearQuizSession(quizKey)
       return
     }
-    setIndex((i) => i + 1)
+    const nextIndex = index + 1
+    setIndex(nextIndex)
     setSelected(null)
     setChecked(false)
     setShowHint(false)
-  }, [index, queue.length])
+    if (mode === 'practice') {
+      persistPractice(queue, nextIndex, null, false, answers, false)
+    }
+  }, [answers, clearQuizSession, index, mode, persistPractice, queue, quizKey])
 
   const choose = useCallback(
     (i: number) => {
       if (checked) return
       setSelected(i)
+      if (mode === 'practice') {
+        persistPractice(queue, index, i, false, answers, showHint)
+      }
     },
-    [checked],
+    [answers, checked, index, mode, persistPractice, queue, showHint],
   )
+
+  const toggleHint = useCallback(() => {
+    const next = !showHint
+    setShowHint(next)
+    if (mode === 'practice') {
+      persistPractice(queue, index, selected, checked, answers, next)
+    }
+  }, [answers, checked, index, mode, persistPractice, queue, selected, showHint])
 
   const primaryAction = useCallback(() => {
     if (!current) return
@@ -201,21 +277,59 @@ export function QuizPage() {
           <EmptyState title={t('noQuestions')} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => begin('practice', baseQuestions)}
-              className="surface card-hover group p-5 text-start"
-            >
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                <Zap size={20} />
-              </span>
-              <h2 className="mt-3 text-lg font-extrabold">{t('startPractice')}</h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">{t('practiceModeDesc')}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[var(--primary)]">
-                {t('start')}
-                <ArrowRight size={15} className="flip-x" />
-              </span>
-            </button>
+            {canResume && savedSession ? (
+              <div className="surface card-hover flex flex-col p-5 text-start">
+                <button type="button" onClick={resume} className="group flex flex-1 flex-col text-start">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+                    <Zap size={20} />
+                  </span>
+                  <h2 className="mt-3 text-lg font-extrabold">{t('resumePractice')}</h2>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    {lang === 'ar'
+                      ? `وقفت عند السؤال ${savedSession.index + 1} من ${savedSession.questions.length}.`
+                      : `You left off at question ${savedSession.index + 1} of ${savedSession.questions.length}.`}
+                  </p>
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--primary)]"
+                      style={{
+                        width: `${Math.round(((savedSession.index + 1) / savedSession.questions.length) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[var(--primary)]">
+                    {t('resume')}
+                    <ArrowRight size={15} className="flip-x" />
+                  </span>
+                </button>
+                <div className="mt-4 border-t border-[var(--border)] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => begin('practice', baseQuestions)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)]"
+                  >
+                    <RotateCcw size={13} />
+                    {t('startOver')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => begin('practice', baseQuestions)}
+                className="surface card-hover group p-5 text-start"
+              >
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+                  <Zap size={20} />
+                </span>
+                <h2 className="mt-3 text-lg font-extrabold">{t('startPractice')}</h2>
+                <p className="mt-1 text-sm text-[var(--muted)]">{t('practiceModeDesc')}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[var(--primary)]">
+                  {t('start')}
+                  <ArrowRight size={15} className="flip-x" />
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -407,7 +521,7 @@ export function QuizPage() {
           <div className="mt-3">
             <button
               type="button"
-              onClick={() => setShowHint((v) => !v)}
+              onClick={toggleHint}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--amber)]"
             >
               <Lightbulb size={14} />

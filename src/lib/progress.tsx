@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { QuizSession } from './quiz-session'
 
 const STORAGE_KEY = 'exam-night:progress'
 
@@ -15,6 +16,8 @@ export interface ProgressState {
   cards: Record<string, CardState>
   bookmarks: string[]
   streak: { count: number; last: string }
+  /** Saved in-progress practice sessions, keyed by quiz route. */
+  quizSessions: Record<string, QuizSession>
 }
 
 const emptyState: ProgressState = {
@@ -23,6 +26,7 @@ const emptyState: ProgressState = {
   cards: {},
   bookmarks: [],
   streak: { count: 0, last: '' },
+  quizSessions: {},
 }
 
 function loadState(): ProgressState {
@@ -30,7 +34,15 @@ function loadState(): ProgressState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return emptyState
     const parsed = JSON.parse(raw) as Partial<ProgressState>
-    return { ...emptyState, ...parsed, streak: { ...emptyState.streak, ...parsed.streak } }
+    return {
+      ...emptyState,
+      ...parsed,
+      streak: { ...emptyState.streak, ...parsed.streak },
+      quizSessions:
+        parsed.quizSessions && typeof parsed.quizSessions === 'object' && !Array.isArray(parsed.quizSessions)
+          ? parsed.quizSessions
+          : {},
+    }
   } catch {
     return emptyState
   }
@@ -40,6 +52,8 @@ interface ProgressValue {
   state: ProgressState
   markChapter: (key: string, done: boolean) => void
   recordAnswer: (questionId: string, correct: boolean) => void
+  saveQuizSession: (key: string, session: QuizSession) => void
+  clearQuizSession: (key: string) => void
   setCard: (cardId: string, value: CardState) => void
   toggleBookmark: (id: string) => void
   reset: () => void
@@ -84,6 +98,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const saveQuizSession = useCallback((key: string, session: QuizSession) => {
+    setState((s) => ({ ...s, quizSessions: { ...s.quizSessions, [key]: session } }))
+  }, [])
+
+  const clearQuizSession = useCallback((key: string) => {
+    setState((s) => {
+      if (!(key in s.quizSessions)) return s
+      const quizSessions = { ...s.quizSessions }
+      delete quizSessions[key]
+      return { ...s, quizSessions }
+    })
+  }, [])
+
   const setCard = useCallback((cardId: string, value: CardState) => {
     setState((s) => ({ ...s, cards: { ...s.cards, [cardId]: value } }))
   }, [])
@@ -113,8 +140,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, [state])
 
   const value = useMemo<ProgressValue>(
-    () => ({ state, markChapter, recordAnswer, setCard, toggleBookmark, reset, stats }),
-    [state, markChapter, recordAnswer, setCard, toggleBookmark, reset, stats],
+    () => ({
+      state,
+      markChapter,
+      recordAnswer,
+      saveQuizSession,
+      clearQuizSession,
+      setCard,
+      toggleBookmark,
+      reset,
+      stats,
+    }),
+    [state, markChapter, recordAnswer, saveQuizSession, clearQuizSession, setCard, toggleBookmark, reset, stats],
   )
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
