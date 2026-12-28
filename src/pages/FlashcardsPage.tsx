@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
+import { trackEvent } from '../lib/analytics'
 import { getChapter, getSubject } from '../data/subjects'
 import { EmptyState } from '../components/ui'
 
@@ -33,13 +34,30 @@ export function FlashcardsPage() {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [done, setDone] = useState(false)
+  const completedTracked = useRef(false)
+
+  const knownCount = cards.filter((c) => state.cards[c.id] === 'known').length
+  const reviewCount = cards.filter((c) => state.cards[c.id] === 'review').length
 
   useEffect(() => {
+    completedTracked.current = false
     setOrder(cards.map((_, i) => i))
     setIndex(0)
     setFlipped(false)
     setDone(false)
   }, [cards])
+
+  useEffect(() => {
+    if (!done || !subject || completedTracked.current) return
+    completedTracked.current = true
+    trackEvent('flashcards_complete', {
+      subject_id: subject.id,
+      chapter_id: chapter?.id ?? 'all',
+      total_cards: cards.length,
+      known_count: knownCount,
+      review_count: reviewCount,
+    })
+  }, [done, subject, chapter, cards.length, knownCount, reviewCount])
 
   if (!subject) {
     return (
@@ -51,13 +69,19 @@ export function FlashcardsPage() {
     )
   }
 
-  const backTo = chapter ? `/subject/${subject.id}/chapter/${chapter.id}` : `/subject/${subject.id}`
+  const sid = subject.id
+  const cid = chapter?.id ?? 'all'
+  const backTo = chapter ? `/subject/${sid}/chapter/${chapter.id}` : `/subject/${sid}`
   const title = chapter ? chapter.title : subject.name
   const current = order.length ? cards[order[index]] : undefined
-  const knownCount = cards.filter((c) => state.cards[c.id] === 'known').length
-  const reviewCount = cards.filter((c) => state.cards[c.id] === 'review').length
 
   function shuffle() {
+    completedTracked.current = false
+    trackEvent('flashcards_shuffle', {
+      subject_id: sid,
+      chapter_id: cid,
+      total_cards: cards.length,
+    })
     setOrder((prev) => {
       const next = [...prev]
       for (let i = next.length - 1; i > 0; i--) {
@@ -87,17 +111,44 @@ export function FlashcardsPage() {
     setDone(false)
   }
 
+  function flipCard() {
+    if (!flipped && current) {
+      trackEvent('flashcard_flip', {
+        subject_id: sid,
+        chapter_id: cid,
+        card_id: current.id,
+        card_index: index + 1,
+        total_cards: order.length,
+      })
+    }
+    setFlipped((f) => !f)
+  }
+
   function mark(value: 'known' | 'review') {
     if (!current) return
     setCard(current.id, value)
+    trackEvent('flashcard_mark', {
+      subject_id: sid,
+      chapter_id: cid,
+      card_id: current.id,
+      card_index: index + 1,
+      total_cards: order.length,
+      result: value,
+    })
     next()
   }
 
   function restart() {
+    completedTracked.current = false
     setOrder(cards.map((_, i) => i))
     setIndex(0)
     setFlipped(false)
     setDone(false)
+    trackEvent('flashcards_restart', {
+      subject_id: sid,
+      chapter_id: cid,
+      total_cards: cards.length,
+    })
   }
 
   return (
@@ -163,7 +214,7 @@ export function FlashcardsPage() {
             />
           </div>
 
-          <div className="flashcard h-[320px] sm:h-[300px]" onClick={() => setFlipped((f) => !f)}>
+          <div className="flashcard h-[320px] sm:h-[300px]" onClick={flipCard}>
             <div className={`flashcard-inner ${flipped ? 'is-flipped' : ''}`}>
               <div className="flashcard-face surface-raised flex flex-col items-center justify-center p-6 text-center">
                 <span className="chip mb-4">{t('question')}</span>

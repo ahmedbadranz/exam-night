@@ -1,6 +1,6 @@
 # Exam Night — Project Handoff
 
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
 This file is the single source of truth for resuming the project in a new session or with a different model. Read it first, then continue from **Next steps**.
 
@@ -54,6 +54,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 
 ### Done
 
+- **GA4 analytics tracking (2026-12-28):** GTM (`GTM-N5RDNWJH`) in `index.html` still sends the initial page_view + enhanced measurement automatically. Because GTM overwrites `dataLayer.push` and the container has no custom-event tags, SPA route page_views and all app events go through a hidden same-origin iframe bridge: `public/analytics-bridge.html` loads `gtag.js` directly for `G-7BHNW4WKES` with `ga-disable-` on during boot (no duplicate auto page_view/scroll), enables after ~2.5s + ready message; `src/lib/analytics.ts` queues/bounds messages and stamps `page_location`/`page_title`. Same origin shares the `_ga` client/session ids with GTM. The bridge throttles relayed events to ≤16 per 6.5s (gtag.js silently drops events when its 20-event batch limit is hit) and flushes pending events on `pagehide`. `RouteAnalytics` in `App.tsx` sets meaningful `document.title` and sends SPA `page_view` with `route_path`, `content_group`, `subject_id`, `chapter_id`, `ui_language`. Tracked events: `page_view`, `language_change`, `theme_change`, `chapter_tab_view`, `explanation_language_change`, `chapter_complete`/`chapter_uncomplete`, `quiz_start`, `quiz_resume`, `quiz_answer`, `quiz_hint_shown`, `essay_model_answer_reveal`, `essay_self_mark`, `quiz_complete`, `flashcards_shuffle`, `flashcard_flip`, `flashcard_mark`, `flashcards_complete`, `flashcards_restart`, `search`, `search_result_click`, `tool_open`, `matrix_size_change`, `base_converter_base_change`, `truth_gate_change`, `pomodoro_preset_select`, `pomodoro_start`, `pomodoro_resume`, `pomodoro_pause`, `pomodoro_reset`, `pomodoro_complete`, `schedule_download`, `schedule_pdf_open`, `progress_reset`. No PII and no question/answer text is sent (IDs, counts, scores, booleans, route metadata only). Verified end-to-end by `tools/analytics-test.mjs` (GA collect requests are mocked locally so tests do not pollute real GA): 78 checks including GTM+bridge shared cid/sid, no bridge-page hits, all events/params, and graceful degradation when analytics/GTM are blocked. Custom params require registering custom dimensions in GA4 Admin → Data display → Custom definitions (e.g. `route_path`, `content_group`, `subject_id`, `chapter_id`, `ui_language`, `explanation_language`, `tab`, `mode`, `question_type`, `difficulty`, `start_source`, `completion_reason`, `result`, `tool`, `preset`, `source`, `search_term`, `result_type`, `format`); optionally mark key events as conversions.
 - Vite + React + TypeScript + Tailwind v4.
 - Full page set: Home, Subjects, Subject, Chapter, Quiz, Flashcards, Tools, Search, Progress, 404.
 - Quiz engine: practice + exam mode, timer, explanations, retry wrong answers, keyboard shortcuts.
@@ -86,7 +87,7 @@ Every subject has: English summaries, **Arabic explanations** (English terms pre
 - **UI redesign:** warm paper background, vermilion/orange primary, permanent ink sidebar, Space Grotesk + Manrope + IBM Plex Sans Arabic + JetBrains Mono, refreshed hero panel, subject cards, chapter header, dark mode, and code blocks.
 - **Arabic RTL fix:** `.study-prose` now uses `text-align: start`, with dedicated `[dir="rtl"]` rules, an Arabic font stack, and isolated inline code so mixed Arabic/English explanations align correctly.
 - **Source-files UI removed:** the old Resources section on the subject page and the per-question source chip in the quiz are gone.
-- **Analytics:** Google Tag Manager container **`GTM-N5RDNWJH`** is installed in `index.html` (head script + noscript fallback). Because the app uses `HashRouter`, every route change pushes a `spa_page_view` event with `page_path`, `page_location` and `page_title` to `dataLayer`; use a Custom Event trigger in GTM to forward it to GA4. A small pre-GTM script also moves a `gtm_debug` parameter out of the hash so GTM Preview / Tag Assistant can connect to hash URLs.
+- **Analytics:** Google Tag Manager container **`GTM-N5RDNWJH`** is installed in `index.html` (head script + noscript fallback) and owns the initial page_view; SPA page_views and app events go through the hidden `analytics-bridge.html` iframe (see the GA4 analytics bullet above), so no GTM UI custom-event tags are needed. A small pre-GTM script also moves a `gtm_debug` parameter out of the hash so GTM Preview / Tag Assistant can connect to hash URLs.
 - Content extraction pipeline: `tools/extract.py`.
   - 140 / 172 files extracted.
   - 21 files need vision/OCR.

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, ListChecks, Search as SearchIcon, Sparkles, Tag } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { trackEvent } from '../lib/analytics'
 import { subjects } from '../data/subjects'
 import { EmptyState, SectionTitle } from '../components/ui'
 
@@ -19,10 +20,11 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const [text, setText] = useState(q)
+  const lastTrackedQuery = useRef('')
 
   useEffect(() => setText(q), [q])
 
-  const results = useMemo<Result[]>(() => {
+  const allResults = useMemo<Result[]>(() => {
     const needle = q.trim().toLowerCase()
     if (!needle) return []
     const out: Result[] = []
@@ -54,12 +56,24 @@ export function SearchPage() {
         }
       }
     }
-    return out.slice(0, 60)
+    return out
   }, [q, lang])
+
+  const results = useMemo(() => allResults.slice(0, 60), [allResults])
+
+  useEffect(() => {
+    const term = q.trim()
+    if (!term || term === lastTrackedQuery.current) return
+    lastTrackedQuery.current = term
+    trackEvent('search', { search_term: term, results_count: allResults.length })
+  }, [q, allResults.length])
 
   function submit(e: FormEvent) {
     e.preventDefault()
     const value = text.trim()
+    if (value && value === q.trim()) {
+      trackEvent('search', { search_term: value, results_count: allResults.length })
+    }
     setParams(value ? { q: value } : {})
   }
 
@@ -104,7 +118,19 @@ export function SearchPage() {
           {results.map((r, i) => {
             const meta = typeMeta[r.type]
             return (
-              <Link key={`${r.type}-${i}`} to={r.to} className="surface card-hover flex items-start gap-3 p-4">
+              <Link
+                key={`${r.type}-${i}`}
+                to={r.to}
+                onClick={() =>
+                  trackEvent('search_result_click', {
+                    search_term: q.trim(),
+                    result_type: r.type,
+                    result_position: i + 1,
+                    destination: r.to,
+                  })
+                }
+                className="surface card-hover flex items-start gap-3 p-4"
+              >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
                   <meta.icon size={16} />
                 </span>

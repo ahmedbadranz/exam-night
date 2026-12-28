@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { BookOpen, CheckCircle2, Flame, ListChecks, RotateCcw, Target } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
+import { trackEvent } from '../lib/analytics'
 import { chapterKey, subjects, totalChapters } from '../data/subjects'
 import { examSchedule } from '../data/exam-schedule'
 import { ProgressRing, SectionTitle, SubjectIcon } from '../components/ui'
@@ -22,7 +23,10 @@ export function ProgressPage() {
   const overall = totalChapters ? Math.round((stats.completedChapters / totalChapters) * 100) : 0
 
   function handleReset() {
-    if (window.confirm(t('resetConfirm'))) reset()
+    if (window.confirm(t('resetConfirm'))) {
+      reset()
+      trackEvent('progress_reset')
+    }
   }
 
   const cards = [

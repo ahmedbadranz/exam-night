@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -19,11 +19,13 @@ import {
 import type { Question } from '../types'
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
+import { trackEvent } from '../lib/analytics'
 import { resolveQuizSession } from '../lib/quiz-session'
 import { getChapter, getSubject } from '../data/subjects'
 import { DifficultyBadge, EmptyState, ProgressRing } from '../components/ui'
 
 type Mode = 'practice' | 'exam'
+type QuizStartSource = 'start' | 'start_over' | 'retry' | 'retry_wrong'
 
 function formatTime(seconds: number) {
   const m = Math.floor(seconds / 60)
@@ -75,6 +77,9 @@ export function QuizPage() {
   const [timeLeft, setTimeLeft] = useState(0)
   const [showHint, setShowHint] = useState(false)
   const [essayRevealed, setEssayRevealed] = useState(false)
+  const quizStartedAtRef = useRef(0)
+  const completedQuizRef = useRef(false)
+  const timedOutRef = useRef(false)
 
   // Reset when navigating to a different quiz.
   useEffect(() => {
@@ -87,6 +92,9 @@ export function QuizPage() {
     setAnswers({})
     setShowHint(false)
     setEssayRevealed(false)
+    quizStartedAtRef.current = 0
+    completedQuizRef.current = false
+    timedOutRef.current = false
   }, [subjectId, chapterId])
 
   const current = queue[index]
@@ -116,7 +124,17 @@ export function QuizPage() {
   )
 
   const begin = useCallback(
-    (m: Mode, qs: Question[]) => {
+    (m: Mode, qs: Question[], source: QuizStartSource = 'start') => {
+      quizStartedAtRef.current = Date.now()
+      completedQuizRef.current = false
+      timedOutRef.current = false
+      trackEvent('quiz_start', {
+        subject_id: subjectId,
+        chapter_id: chapterId ?? 'all',
+        mode: m,
+        question_count: qs.length,
+        start_source: source,
+      })
       setMode(m)
       setQueue(qs)
       setIndex(0)
@@ -130,11 +148,21 @@ export function QuizPage() {
       setTimeLeft(m === 'exam' ? qs.length * 75 : 0)
       if (m === 'practice') persistPractice(qs, 0, null, false, {}, false)
     },
-    [persistPractice],
+    [persistPractice, subjectId, chapterId],
   )
 
   const resume = useCallback(() => {
     if (!savedSession) return
+    quizStartedAtRef.current = Date.now()
+    completedQuizRef.current = false
+    timedOutRef.current = false
+    trackEvent('quiz_resume', {
+      subject_id: subjectId,
+      chapter_id: chapterId ?? 'all',
+      question_index: savedSession.index + 1,
+      question_count: savedSession.questions.length,
+      answered_count: Object.keys(savedSession.answers).length,
+    })
     setMode('practice')
     setQueue(savedSession.questions)
     setIndex(savedSession.index)
@@ -146,19 +174,30 @@ export function QuizPage() {
     setEssayRevealed(savedSession.selected !== null || savedSession.checked)
     setStarted(true)
     setTimeLeft(0)
-  }, [savedSession])
+  }, [savedSession, subjectId, chapterId])
 
   const commit = useCallback(
     (q: Question, choice: number) => {
       const correct = isCorrectChoice(q, choice)
       const nextAnswers = { ...answers, [q.id]: choice }
+      trackEvent('quiz_answer', {
+        subject_id: subjectId,
+        chapter_id: chapterId ?? 'all',
+        question_id: q.id,
+        question_type: q.type,
+        difficulty: q.difficulty,
+        question_index: index + 1,
+        total_questions: queue.length,
+        mode,
+        correct,
+      })
       setAnswers(nextAnswers)
       recordAnswer(q.id, correct)
       if (mode === 'practice') {
         persistPractice(queue, index, selected, true, nextAnswers, showHint)
       }
     },
-    [answers, index, mode, persistPractice, queue, recordAnswer, selected, showHint],
+    [answers, index, mode, persistPractice, queue, recordAnswer, selected, showHint, subjectId, chapterId],
   )
 
   const advance = useCallback(() => {
@@ -181,21 +220,40 @@ export function QuizPage() {
   const choose = useCallback(
     (i: number) => {
       if (checked) return
+      if (current?.type === 'essay') {
+        trackEvent('essay_self_mark', {
+          subject_id: subjectId,
+          chapter_id: chapterId ?? 'all',
+          question_id: current.id,
+          question_index: index + 1,
+          self_assessment: i === 0 ? 'correct' : 'needs_review',
+          mode,
+        })
+      }
       setSelected(i)
       if (mode === 'practice') {
         persistPractice(queue, index, i, false, answers, showHint)
       }
     },
-    [answers, checked, index, mode, persistPractice, queue, showHint],
+    [answers, checked, current, index, mode, persistPractice, queue, showHint, subjectId, chapterId],
   )
 
   const toggleHint = useCallback(() => {
     const next = !showHint
+    if (next && current) {
+      trackEvent('quiz_hint_shown', {
+        subject_id: subjectId,
+        chapter_id: chapterId ?? 'all',
+        question_id: current.id,
+        question_index: index + 1,
+        mode,
+      })
+    }
     setShowHint(next)
     if (mode === 'practice') {
       persistPractice(queue, index, selected, checked, answers, next)
     }
-  }, [answers, checked, index, mode, persistPractice, queue, selected, showHint])
+  }, [answers, checked, current, index, mode, persistPractice, queue, selected, showHint, subjectId, chapterId])
 
   const primaryAction = useCallback(() => {
     if (!current) return
@@ -219,8 +277,33 @@ export function QuizPage() {
   }, [started, finished, mode])
 
   useEffect(() => {
-    if (started && mode === 'exam' && !finished && timeLeft === 0) setFinished(true)
+    if (started && mode === 'exam' && !finished && timeLeft === 0) {
+      timedOutRef.current = true
+      setFinished(true)
+    }
   }, [timeLeft, started, mode, finished])
+
+  // Send one completion event per quiz attempt.
+  useEffect(() => {
+    if (!finished || completedQuizRef.current || queue.length === 0) return
+    completedQuizRef.current = true
+    const correct = queue.filter((q) => isCorrectChoice(q, answers[q.id])).length
+    const answered = queue.filter((q) => answers[q.id] !== undefined).length
+    const durationSeconds = quizStartedAtRef.current
+      ? Math.max(0, Math.round((Date.now() - quizStartedAtRef.current) / 1000))
+      : undefined
+    trackEvent('quiz_complete', {
+      subject_id: subjectId,
+      chapter_id: chapterId ?? 'all',
+      mode,
+      score: correct,
+      total_questions: queue.length,
+      answered,
+      accuracy_percent: queue.length ? Math.round((correct / queue.length) * 100) : 0,
+      duration_seconds: durationSeconds,
+      completion_reason: timedOutRef.current ? 'timeout' : 'finished',
+    })
+  }, [finished, queue, answers, mode, subjectId, chapterId])
 
   // Keyboard shortcuts.
   useEffect(() => {
@@ -316,7 +399,7 @@ export function QuizPage() {
                 <div className="mt-4 border-t border-[var(--border)] pt-3">
                   <button
                     type="button"
-                    onClick={() => begin('practice', baseQuestions)}
+                    onClick={() => begin('practice', baseQuestions, 'start_over')}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)]"
                   >
                     <RotateCcw size={13} />
@@ -398,12 +481,12 @@ export function QuizPage() {
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => begin(mode, baseQuestions)} className="btn btn-primary">
+            <button type="button" onClick={() => begin(mode, baseQuestions, 'retry')} className="btn btn-primary">
               <RotateCcw size={15} />
               {t('retry')}
             </button>
             {wrongQuestions.length > 0 && (
-              <button type="button" onClick={() => begin(mode, wrongQuestions)} className="btn btn-soft">
+              <button type="button" onClick={() => begin(mode, wrongQuestions, 'retry_wrong')} className="btn btn-soft">
                 <Target size={15} />
                 {t('retryWrong')} ({wrongQuestions.length})
               </button>
@@ -510,7 +593,19 @@ export function QuizPage() {
           <div className="mt-5 space-y-3">
             <button
               type="button"
-              onClick={() => setEssayRevealed((v) => !v)}
+              onClick={() => {
+                const next = !essayRevealed
+                if (!showEssayAnswer && next && current) {
+                  trackEvent('essay_model_answer_reveal', {
+                    subject_id: subjectId,
+                    chapter_id: chapterId ?? 'all',
+                    question_id: current.id,
+                    question_index: index + 1,
+                    mode,
+                  })
+                }
+                setEssayRevealed(next)
+              }}
               className="btn btn-soft"
             >
               <Lightbulb size={15} />

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { trackEvent } from '../lib/analytics'
 import {
   examSchedule,
   schedulePdfName,
@@ -63,6 +64,7 @@ export function SchedulePage() {
                 href={schedulePdfUrl}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackEvent('schedule_pdf_open', { source: 'schedule_hero' })}
                 className="btn border-white/30 bg-white/10 text-white hover:bg-white/20"
               >
                 <ExternalLink size={15} />
@@ -163,6 +165,7 @@ export function SchedulePage() {
               href={schedulePdfUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackEvent('schedule_pdf_open', { source: 'schedule_doc' })}
               className="btn btn-ghost"
             >
               <ExternalLink size={15} />

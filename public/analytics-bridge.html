@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Analytics bridge</title>
+    <script>
+      ;(function () {
+        var id = 'G-7BHNW4WKES'
+        var disableKey = 'ga-disable-' + id
+        var origin = window.location.origin
+        var targetOrigin = origin === 'null' ? '*' : origin
+        var booted = false
+        var pageLoaded = false
+        var enabled = false
+
+        // gtag.js batches events (up to 20 per request, flushed every ~5s).
+        // Sending a 21st event while a full batch is pending makes gtag drop
+        // events, so keep at most 16 unflushed events per 6.5s window.
+        var MAX_PENDING_RELAY = 16
+        var RELAY_WINDOW_MS = 6500
+        var pending = []
+        var relayTimes = []
+        var pumpTimer = null
+
+        // Keep GA disabled while the bridge boots, so this hidden helper page
+        // never sends its own page_view or enhanced-measurement hits.
+        window[disableKey] = true
+        window.dataLayer = window.dataLayer || []
+        function gtag() {
+          window.dataLayer.push(arguments)
+        }
+        window.gtag = gtag
+        gtag('js', new Date())
+        gtag('config', id)
+
+        function enable() {
+          if (enabled) return
+          // If someone opens this helper page directly there is no parent app
+          // to relay events for, so keep GA switched off.
+          if (window.parent === window) return
+          enabled = true
+          window[disableKey] = false
+          window.parent.postMessage({ type: 'exam-night:ga-bridge-ready' }, targetOrigin)
+        }
+
+        function maybeEnable() {
+          if (!booted || !pageLoaded) return
+          // Let gtag process its queued config / automatic events while GA is
+          // disabled, then enable it only for events relayed by the app.
+          window.setTimeout(enable, 2500)
+        }
+
+        window.addEventListener('load', function () {
+          pageLoaded = true
+          maybeEnable()
+        })
+
+        function relayNow(item) {
+          gtag('event', item.name, item.params)
+        }
+
+        function pump() {
+          pumpTimer = null
+          var now = new Date().getTime()
+          var keepFrom = 0
+          while (keepFrom < relayTimes.length && now - relayTimes[keepFrom] >= RELAY_WINDOW_MS) {
+            keepFrom++
+          }
+          if (keepFrom > 0) relayTimes.splice(0, keepFrom)
+          while (pending.length && relayTimes.length < MAX_PENDING_RELAY) {
+            relayTimes.push(now)
+            relayNow(pending.shift())
+          }
+          if (pending.length) {
+            var wait = relayTimes.length ? relayTimes[0] + RELAY_WINDOW_MS - now + 50 : 50
+            if (wait < 50) wait = 50
+            pumpTimer = window.setTimeout(pump, wait)
+          }
+        }
+
+        function queueRelay(name, params) {
+          pending.push({ name: name, params: params })
+          if (pumpTimer === null) pump()
+        }
+
+        // If the app is closing, send whatever is still waiting right away.
+        // gtag uses keepalive/beacon requests, so these can survive unload.
+        function flushPending() {
+          if (pumpTimer !== null) {
+            window.clearTimeout(pumpTimer)
+            pumpTimer = null
+          }
+          while (pending.length) relayNow(pending.shift())
+        }
+
+        window.addEventListener('pagehide', flushPending)
+        window.addEventListener('beforeunload', flushPending)
+
+        window.addEventListener('message', function (event) {
+          if (event.source !== window.parent) return
+          if (origin !== 'null' && event.origin !== origin) return
+          var data = event.data || {}
+          if (data.type !== 'exam-night:ga-event' || typeof data.name !== 'string') return
+          var params = data.params && typeof data.params === 'object' ? data.params : {}
+          queueRelay(data.name, params)
+        })
+
+        var script = document.createElement('script')
+        script.async = true
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id)
+        script.onload = function () {
+          booted = true
+          maybeEnable()
+        }
+        script.onerror = function () {
+          // Nothing can be sent without gtag.js. Still report ready so queued
+          // messages do not pile up in the parent page.
+          booted = true
+          pageLoaded = true
+          enable()
+        }
+        document.head.appendChild(script)
+      })()
+    </script>
+  </head>
+  <body></body>
+</html>

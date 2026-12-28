@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRightLeft, Calculator, Clock, Hash, Pause, Play, RotateCcw, Table2 } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { trackEvent } from '../lib/analytics'
 
 /* ============================================================
    Helpers
@@ -72,7 +73,10 @@ export function MatrixTool() {
           <button
             key={n}
             type="button"
-            onClick={() => setSize(n)}
+            onClick={() => {
+              setSize(n)
+              trackEvent('matrix_size_change', { size: n })
+            }}
             className={`btn px-3 py-1.5 text-xs ${size === n ? 'btn-primary' : 'btn-ghost'}`}
           >
             {n}×{n}
@@ -177,7 +181,15 @@ export function BaseTool() {
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-[var(--muted)]">{t('from')}</span>
-          <select value={from} onChange={(e) => setFrom(Number(e.target.value))} className="input">
+          <select
+            value={from}
+            onChange={(e) => {
+              const base = Number(e.target.value)
+              setFrom(base)
+              trackEvent('base_converter_base_change', { from_base: base })
+            }}
+            className="input"
+          >
             {bases.map((b) => (
               <option key={b} value={b}>
                 Base {b}
@@ -292,7 +304,10 @@ export function TruthTool() {
           <button
             key={g}
             type="button"
-            onClick={() => setGate(g)}
+            onClick={() => {
+              setGate(g)
+              trackEvent('truth_gate_change', { gate: g })
+            }}
             className={`btn px-3 py-1.5 text-xs ${gate === g ? 'btn-primary' : 'btn-ghost'}`}
           >
             {g}
@@ -381,6 +396,8 @@ export function PomodoroTool() {
     preset === '25' ? 5 * 60 : preset === '50' ? 10 * 60 : preset === 'custom' ? customBreakMin * 60 : 0
   const total = mode === 'focus' ? focusSeconds : breakSeconds
   const isOpen = preset === 'open'
+  const focusMinutes = Math.round(focusSeconds / 60)
+  const breakMinutes = Math.round(breakSeconds / 60)
 
   useEffect(() => {
     if (!running) return
@@ -392,13 +409,28 @@ export function PomodoroTool() {
 
   useEffect(() => {
     if (isOpen || seconds !== 0) return
+    trackEvent('pomodoro_complete', {
+      preset,
+      completed_mode: mode,
+      focus_minutes: focusMinutes,
+      break_minutes: breakMinutes,
+    })
     const nextMode = mode === 'focus' ? 'break' : 'focus'
     setMode(nextMode)
     setSeconds(nextMode === 'focus' ? focusSeconds : breakSeconds)
     setRunning(false)
-  }, [seconds, mode, isOpen, focusSeconds, breakSeconds])
+  }, [seconds, mode, isOpen, focusSeconds, breakSeconds, preset, focusMinutes, breakMinutes])
 
   function selectPreset(next: PomodoroPreset) {
+    const nextFocus =
+      next === '25' ? 25 : next === '50' ? 50 : next === 'custom' ? customFocusMin : 0
+    const nextBreak =
+      next === '25' ? 5 : next === '50' ? 10 : next === 'custom' ? customBreakMin : 0
+    trackEvent('pomodoro_preset_select', {
+      preset: next,
+      focus_minutes: nextFocus,
+      break_minutes: nextBreak,
+    })
     setPreset(next)
     setRunning(false)
     setMode('focus')
@@ -406,6 +438,28 @@ export function PomodoroTool() {
     else if (next === '25') setSeconds(25 * 60)
     else if (next === '50') setSeconds(50 * 60)
     else setSeconds(customFocusMin * 60)
+  }
+
+  function toggleRunning() {
+    const next = !running
+    const elapsed = isOpen ? seconds : total - seconds
+    if (next) {
+      const fresh = isOpen ? seconds === 0 : seconds === total
+      trackEvent(fresh ? 'pomodoro_start' : 'pomodoro_resume', {
+        preset,
+        mode: isOpen ? 'open' : mode,
+        focus_minutes: focusMinutes,
+        break_minutes: breakMinutes,
+        elapsed_seconds: elapsed,
+      })
+    } else {
+      trackEvent('pomodoro_pause', {
+        preset,
+        mode: isOpen ? 'open' : mode,
+        elapsed_seconds: elapsed,
+      })
+    }
+    setRunning(next)
   }
 
   function updateCustom(kind: 'focus' | 'break', value: string) {
@@ -420,6 +474,11 @@ export function PomodoroTool() {
   }
 
   function reset() {
+    trackEvent('pomodoro_reset', {
+      preset,
+      mode: isOpen ? 'open' : mode,
+      elapsed_seconds: isOpen ? seconds : total - seconds,
+    })
     setRunning(false)
     setMode('focus')
     setSeconds(isOpen ? 0 : focusSeconds)
@@ -515,7 +574,7 @@ export function PomodoroTool() {
         </div>
       </div>
       <div className="flex gap-2">
-        <button type="button" onClick={() => setRunning((r) => !r)} className="btn btn-primary">
+        <button type="button" onClick={toggleRunning} className="btn btn-primary">
           {running ? <Pause size={15} /> : <Play size={15} />}
           {running ? t('pause') : atIntervalStart ? t('start') : t('resume')}
         </button>

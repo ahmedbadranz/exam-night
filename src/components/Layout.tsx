@@ -18,6 +18,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../lib/theme'
 import { useProgress } from '../lib/progress'
+import { trackEvent } from '../lib/analytics'
 import { subjects } from '../data/subjects'
 import { SubjectIcon } from './ui'
 
@@ -35,6 +36,16 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { theme, toggleTheme } = useTheme()
   const { stats } = useProgress()
   const closed = dir === 'rtl' ? 'translate-x-full' : '-translate-x-full'
+
+  function handleLanguage() {
+    toggleLang()
+    trackEvent('language_change', { ui_language: lang === 'ar' ? 'en' : 'ar', source: 'sidebar' })
+  }
+
+  function handleTheme() {
+    toggleTheme()
+    trackEvent('theme_change', { theme: theme === 'dark' ? 'light' : 'dark', source: 'sidebar' })
+  }
 
   return (
     <>
@@ -131,11 +142,11 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
             </span>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={toggleLang} className="btn btn-ghost flex-1 px-2" title={t('language')}>
+            <button type="button" onClick={handleLanguage} className="btn btn-ghost flex-1 px-2" title={t('language')}>
               <Languages size={15} />
               {lang === 'ar' ? 'EN' : 'ع'}
             </button>
-            <button type="button" onClick={toggleTheme} className="btn btn-ghost flex-1 px-2" title={t('theme')}>
+            <button type="button" onClick={handleTheme} className="btn btn-ghost flex-1 px-2" title={t('theme')}>
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
               {theme === 'dark' ? t('light') : t('dark')}
             </button>
@@ -157,6 +168,16 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
     e.preventDefault()
     const q = query.trim()
     if (q) navigate(`/search?q=${encodeURIComponent(q)}`)
+  }
+
+  function handleLanguage() {
+    toggleLang()
+    trackEvent('language_change', { ui_language: lang === 'ar' ? 'en' : 'ar', source: 'topbar' })
+  }
+
+  function handleTheme() {
+    toggleTheme()
+    trackEvent('theme_change', { theme: theme === 'dark' ? 'light' : 'dark', source: 'topbar' })
   }
 
   return (
@@ -192,7 +213,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           </span>
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={handleTheme}
             className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
             aria-label={t('theme')}
             title={t('theme')}
@@ -201,7 +222,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           </button>
           <button
             type="button"
-            onClick={toggleLang}
+            onClick={handleLanguage}
             className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)]"
             aria-label={t('language')}
             title={t('language')}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Download } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { trackEvent } from '../lib/analytics'
 import { examSchedule, schedulePdfName, schedulePdfUrl } from '../data/exam-schedule'
 import {
   examDate,
@@ -16,15 +17,18 @@ import { SectionTitle } from './ui'
 export function DownloadScheduleButton({
   className = 'btn btn-soft',
   label,
+  source = 'schedule',
 }: {
   className?: string
   label?: string
+  source?: 'home' | 'schedule'
 }) {
   const { t, lang } = useI18n()
   return (
     <a
       href={schedulePdfUrl}
       download={schedulePdfName(lang === 'ar')}
+      onClick={() => trackEvent('schedule_download', { format: 'pdf', source, ui_language: lang })}
       className={className}
     >
       <Download size={15} />
@@ -45,7 +49,7 @@ export function ExamSchedule() {
         subtitle={t('examScheduleDesc')}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <DownloadScheduleButton />
+            <DownloadScheduleButton source="home" />
             <Link to="/schedule" className="btn btn-ghost">
               {t('viewSchedule')}
               <ArrowRight size={14} className="flip-x" />

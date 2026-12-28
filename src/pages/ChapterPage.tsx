@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { useProgress } from '../lib/progress'
+import { trackEvent } from '../lib/analytics'
 import { chapterKey, getChapter, getSubject } from '../data/subjects'
 import { getChapterExtra } from '../data/enrichment'
 import { ArabicHints, EmptyState, Markdown } from '../components/ui'
@@ -180,7 +181,14 @@ export function ChapterPage() {
 
           <button
             type="button"
-            onClick={() => markChapter(key, !complete)}
+            onClick={() => {
+              const next = !complete
+              markChapter(key, next)
+              trackEvent(next ? 'chapter_complete' : 'chapter_uncomplete', {
+                subject_id: subject.id,
+                chapter_id: chapter.id,
+              })
+            }}
             className={`btn shrink-0 ${complete ? 'btn-soft' : 'btn-ghost'}`}
           >
             {complete ? <CheckCircle2 size={16} /> : <Circle size={16} />}
@@ -196,7 +204,16 @@ export function ChapterPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id)
+                  if (item.id !== tab) {
+                    trackEvent('chapter_tab_view', {
+                      subject_id: subject.id,
+                      chapter_id: chapter.id,
+                      tab: item.id,
+                    })
+                  }
+                }}
                 className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   active
                     ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
@@ -232,7 +249,16 @@ export function ChapterPage() {
                   <button
                     key={code}
                     type="button"
-                    onClick={() => setExplainLang(code)}
+                    onClick={() => {
+                      setExplainLang(code)
+                      if (code !== contentLang) {
+                        trackEvent('explanation_language_change', {
+                          subject_id: subject.id,
+                          chapter_id: chapter.id,
+                          explanation_language: code,
+                        })
+                      }
+                    }}
                     aria-pressed={contentLang === code}
                     className={`rounded-lg px-3 py-1.5 text-[0.72rem] font-extrabold transition-all ${
                       contentLang === code

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRightLeft, Calculator, Clock, Hash, Table2, Wrench } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { trackEvent } from '../lib/analytics'
 import { AddressTool, BaseTool, MatrixTool, PomodoroTool, TruthTool } from '../components/tools'
 import { SectionTitle } from '../components/ui'
 
@@ -9,6 +10,10 @@ type ToolId = 'matrix' | 'base' | 'address' | 'truth' | 'pomodoro'
 export function ToolsPage() {
   const { t } = useI18n()
   const [active, setActive] = useState<ToolId>('matrix')
+
+  useEffect(() => {
+    trackEvent('tool_open', { tool: active })
+  }, [active])
 
   const tools: { id: ToolId; label: string; desc: string; icon: typeof Calculator }[] = [
     { id: 'matrix', label: t('toolMatrix'), desc: t('toolMatrixDesc'), icon: Calculator },
