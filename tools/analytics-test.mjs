@@ -893,7 +893,7 @@ await page2.evaluateOnNewDocument(() => {
 })
 await page2.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
 await sleep(700)
-const blockedHome = await page2.evaluate(() => document.body.innerText.includes('1319'))
+const blockedHome = await page2.evaluate(() => document.body.innerText.includes('1275'))
 check('home renders with analytics blocked', blockedHome)
 await page2.evaluate(() => {
   location.hash = '#/subject/data-structure/chapter/bst/quiz'

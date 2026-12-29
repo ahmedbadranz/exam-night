@@ -430,6 +430,12 @@
 .study-prose[dir="rtl"] blockquote {
   text-align: right;
 }
+.study-prose[dir="rtl"] [dir="ltr"] {
+  text-align: left;
+}
+.study-prose[dir="rtl"] li[dir="ltr"] {
+  text-align: left;
+}
 .study-prose > * + * {
   margin-top: 0.9rem;
 }

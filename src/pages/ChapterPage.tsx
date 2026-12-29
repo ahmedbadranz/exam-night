@@ -22,6 +22,7 @@ import { trackEvent } from '../lib/analytics'
 import { chapterKey, getChapter, getSubject } from '../data/subjects'
 import { getChapterExtra } from '../data/enrichment'
 import { ArabicHints, EmptyState, Markdown } from '../components/ui'
+import { isolateLtrRuns } from '../lib/bidi'
 import type { Lang, StudyExample } from '../types'
 
 type Tab = 'summary' | 'examples' | 'terms' | 'hints'
@@ -52,7 +53,7 @@ function ExampleCard({ example, lang }: { example: StudyExample; lang: Lang }) {
       <div className="space-y-4 p-4 sm:p-5">
         {caption && (
           <p className="text-sm leading-7 text-[var(--text-2)]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {caption}
+            {lang === 'ar' ? isolateLtrRuns(caption) : caption}
           </p>
         )}
 

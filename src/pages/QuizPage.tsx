@@ -23,6 +23,7 @@ import { trackEvent } from '../lib/analytics'
 import { resolveQuizSession } from '../lib/quiz-session'
 import { getChapter, getSubject } from '../data/subjects'
 import { DifficultyBadge, EmptyState, ProgressRing } from '../components/ui'
+import { isolateLtrRuns } from '../lib/bidi'
 
 type Mode = 'practice' | 'exam'
 type QuizStartSource = 'start' | 'start_over' | 'retry' | 'retry_wrong'
@@ -707,7 +708,7 @@ export function QuizPage() {
             </button>
             {showHint && (
               <div dir="rtl" className="animate-pop mt-2 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3 text-sm leading-7 text-[var(--text-2)]">
-                {current.hintAr}
+                {isolateLtrRuns(current.hintAr)}
               </div>
             )}
           </div>

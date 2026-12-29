@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { ArabicHint, Difficulty } from '../types'
 import { useI18n } from '../i18n'
+import { ARABIC_RE, isolateLtrRuns } from '../lib/bidi'
 
 const iconMap: Record<string, LucideIcon> = {
   database: Database,
@@ -112,6 +113,50 @@ export function SectionTitle({
   )
 }
 
+type HastNode = {
+  type: string
+  tagName?: string
+  value?: string
+  properties?: Record<string, unknown>
+  children?: HastNode[]
+}
+
+const BIDI_BLOCK_TAGS = new Set(['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'])
+const BIDI_SKIP_TAGS = new Set(['pre', 'code', 'script', 'style'])
+
+function hastText(node: HastNode): string {
+  if (node.type === 'text') return node.value ?? ''
+  return (node.children ?? []).map(hastText).join('')
+}
+
+function rehypeBidi() {
+  return (tree: HastNode) => {
+    const walk = (node: HastNode, rtlContext: boolean) => {
+      if (node.type === 'text') {
+        if (rtlContext && node.value) node.value = isolateLtrRuns(node.value)
+        return
+      }
+      const tag = node.tagName ?? ''
+      if (BIDI_SKIP_TAGS.has(tag)) return
+      let nextRtl = rtlContext
+      if (tag === 'td' || tag === 'th') {
+        // Keep Arabic tables right-aligned; formulas inside cells are isolated as inline runs below.
+        node.properties = { ...(node.properties ?? {}), dir: 'rtl' }
+        nextRtl = true
+      } else if (BIDI_BLOCK_TAGS.has(tag)) {
+        const text = hastText(node)
+        if (text.trim()) {
+          const rtl = ARABIC_RE.test(text)
+          node.properties = { ...(node.properties ?? {}), dir: rtl ? 'rtl' : 'ltr' }
+          nextRtl = rtl
+        }
+      }
+      for (const child of node.children ?? []) walk(child, nextRtl)
+    }
+    walk(tree, false)
+  }
+}
+
 export function Markdown({
   children,
   dir = 'ltr',
@@ -123,7 +168,9 @@ export function Markdown({
 }) {
   return (
     <div className={`study-prose ${className}`} dir={dir}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={dir === 'rtl' ? [rehypeBidi] : []}>
+        {children}
+      </ReactMarkdown>
     </div>
   )
 }
@@ -153,7 +200,7 @@ export function ArabicHints({ hints }: { hints: ArabicHint[] }) {
             </button>
             {isOpen && (
               <div dir="rtl" className="animate-pop border-t border-[var(--amber-border)] px-4 py-3 text-sm leading-7 text-[var(--text-2)]">
-                {hint.body}
+                {isolateLtrRuns(hint.body)}
               </div>
             )}
           </div>
