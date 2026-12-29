@@ -8,6 +8,7 @@ import { qaAc } from './qa-ac'
 import { web } from './web'
 import { extraQuestions } from './extra-questions'
 import { bankQuestions } from './bank-questions'
+import { examSchedule } from './exam-schedule'
 
 /** Append questions that were scanned from the extra lecture banks. */
 function withExtras(subject: Subject): Subject {
@@ -23,7 +24,7 @@ function withExtras(subject: Subject): Subject {
   }
 }
 
-export const subjects: Subject[] = [
+const allSubjects: Subject[] = [
   database,
   dataStructureLectures,
   linearAlgebra,
@@ -32,6 +33,17 @@ export const subjects: Subject[] = [
   qaAc,
   web,
 ].map(withExtras)
+
+// Keep every subject list across the app (home, subjects page, sidebar,
+// search, progress, continue-studying) in the official exam timetable order.
+// Any subject missing from the timetable is appended after the scheduled ones.
+export const subjects: Subject[] = [
+  ...examSchedule.flatMap((exam) => {
+    const subject = allSubjects.find((s) => s.id === exam.subjectId)
+    return subject ? [subject] : []
+  }),
+  ...allSubjects.filter((s) => !examSchedule.some((exam) => exam.subjectId === s.id)),
+]
 
 export const readySubjects = subjects.filter((s) => s.status === 'ready')
 
