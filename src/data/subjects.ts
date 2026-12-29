@@ -2,6 +2,7 @@ import type { Subject } from '../types'
 import { database } from './database'
 import { dataStructureLectures } from './data-structure-lectures'
 import { linearAlgebra } from './linear-algebra'
+import { linearAlgebraSectionQuestions } from './linear-algebra-sections'
 import { logicalProgramming } from './logical-programming'
 import { microprocessor } from './microprocessor'
 import { qaAc } from './qa-ac'
@@ -18,7 +19,8 @@ function withExtras(subject: Subject): Subject {
       const key = `${subject.id}/${chapter.id}`
       const extra = extraQuestions[key]
       const bank = bankQuestions[key]
-      const added = [...(extra ?? []), ...(bank ?? [])]
+      const sections = linearAlgebraSectionQuestions[key]
+      const added = [...(extra ?? []), ...(bank ?? []), ...(sections ?? [])]
       return added.length ? { ...chapter, questions: [...chapter.questions, ...added] } : chapter
     }),
   }
